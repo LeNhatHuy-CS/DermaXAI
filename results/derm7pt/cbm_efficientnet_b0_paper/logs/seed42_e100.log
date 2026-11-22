@@ -1,0 +1,103 @@
+Derm7pt | Joint CBM (logits) | efficientnet_b0 | λ 0.01 | batch 64 | mps | output /Users/nhathuy/Desktop/HK1_26-27/KLTN/DermaXAI-Explainable-AI-for-Skin-Lesion-Classification/results/derm7pt/cbm_efficientnet_b0_paper/seed42_e100_acc4
+Epoch 0/99 | lr 1e-03 | train loss 5.9394 (class 0.689, concept 691.294) acc 0.622 | val loss 4.9250 acc 0.424 [best] | 17s
+Epoch 1/99 | lr 1e-03 | train loss 3.9804 (class 0.624, concept 447.055) acc 0.701 | val loss 3.0770 acc 0.611 [best] | 16s
+Epoch 2/99 | lr 1e-03 | train loss 2.8964 (class 0.643, concept 306.479) acc 0.706 | val loss 2.4842 acc 0.700 [best] | 16s
+Epoch 3/99 | lr 1e-03 | train loss 2.3576 (class 0.635, concept 238.263) acc 0.763 | val loss 2.2191 acc 0.695 | 15s
+Epoch 4/99 | lr 1e-03 | train loss 2.0582 (class 0.618, concept 201.644) acc 0.773 | val loss 1.9963 acc 0.700 | 15s
+Epoch 5/99 | lr 1e-03 | train loss 1.9292 (class 0.589, concept 188.004) acc 0.771 | val loss 1.8709 acc 0.700 | 15s
+Epoch 6/99 | lr 1e-03 | train loss 1.7475 (class 0.594, concept 164.273) acc 0.771 | val loss 1.7403 acc 0.700 | 15s
+Epoch 7/99 | lr 1e-03 | train loss 1.6667 (class 0.546, concept 158.771) acc 0.773 | val loss 1.6357 acc 0.695 | 15s
+Epoch 8/99 | lr 1e-03 | train loss 1.4874 (class 0.523, concept 138.140) acc 0.768 | val loss 1.5584 acc 0.700 | 15s
+Epoch 9/99 | lr 1e-03 | train loss 1.4495 (class 0.501, concept 135.439) acc 0.784 | val loss 1.4914 acc 0.700 | 15s
+Epoch 10/99 | lr 1e-03 | train loss 1.4255 (class 0.562, concept 126.217) acc 0.755 | val loss 1.4422 acc 0.700 | 15s
+Epoch 11/99 | lr 1e-03 | train loss 1.3400 (class 0.503, concept 121.183) acc 0.771 | val loss 1.4136 acc 0.704 [best] | 15s
+Epoch 12/99 | lr 1e-03 | train loss 1.2885 (class 0.512, concept 113.710) acc 0.779 | val loss 1.3680 acc 0.704 | 15s
+Epoch 13/99 | lr 1e-03 | train loss 1.2921 (class 0.529, concept 112.467) acc 0.766 | val loss 1.3513 acc 0.695 | 15s
+Epoch 14/99 | lr 1e-03 | train loss 1.2449 (class 0.502, concept 109.173) acc 0.789 | val loss 1.3196 acc 0.695 | 15s
+Epoch 15/99 | lr 1e-03 | train loss 1.1985 (class 0.493, concept 104.148) acc 0.773 | val loss 1.2836 acc 0.700 | 15s
+Epoch 16/99 | lr 1e-03 | train loss 1.1572 (class 0.494, concept 98.696) acc 0.773 | val loss 1.2610 acc 0.695 | 15s
+Epoch 17/99 | lr 1e-03 | train loss 1.1533 (class 0.500, concept 97.593) acc 0.771 | val loss 1.2523 acc 0.709 [best] | 15s
+Epoch 18/99 | lr 1e-03 | train loss 1.0949 (class 0.485, concept 91.694) acc 0.786 | val loss 1.2244 acc 0.714 [best] | 15s
+Epoch 19/99 | lr 1e-03 | train loss 1.0830 (class 0.476, concept 91.005) acc 0.786 | val loss 1.2226 acc 0.719 [best] | 15s
+Epoch 20/99 | lr 1e-03 | train loss 1.0584 (class 0.454, concept 90.123) acc 0.786 | val loss 1.1990 acc 0.714 | 15s
+Epoch 21/99 | lr 1e-03 | train loss 1.0377 (class 0.462, concept 86.616) acc 0.792 | val loss 1.1816 acc 0.714 | 15s
+Epoch 22/99 | lr 1e-03 | train loss 1.0384 (class 0.455, concept 87.368) acc 0.773 | val loss 1.1776 acc 0.714 | 15s
+Epoch 23/99 | lr 1e-03 | train loss 1.0447 (class 0.483, concept 85.451) acc 0.768 | val loss 1.1657 acc 0.714 | 15s
+Epoch 24/99 | lr 1e-03 | train loss 1.0431 (class 0.450, concept 88.546) acc 0.786 | val loss 1.1503 acc 0.714 | 15s
+Epoch 25/99 | lr 1e-03 | train loss 0.9836 (class 0.484, concept 77.554) acc 0.771 | val loss 1.1520 acc 0.709 | 15s
+Epoch 26/99 | lr 1e-03 | train loss 0.9772 (class 0.454, concept 79.684) acc 0.802 | val loss 1.1498 acc 0.709 | 15s
+Epoch 27/99 | lr 1e-03 | train loss 0.9826 (class 0.475, concept 78.244) acc 0.792 | val loss 1.1390 acc 0.700 | 16s
+Epoch 28/99 | lr 1e-03 | train loss 1.0011 (class 0.473, concept 80.837) acc 0.781 | val loss 1.1292 acc 0.724 [best] | 15s
+Epoch 29/99 | lr 1e-03 | train loss 1.0142 (class 0.457, concept 84.119) acc 0.818 | val loss 1.1277 acc 0.729 [best] | 15s
+Epoch 30/99 | lr 1e-03 | train loss 0.9736 (class 0.476, concept 77.062) acc 0.758 | val loss 1.1281 acc 0.704 | 15s
+Epoch 31/99 | lr 1e-03 | train loss 0.9619 (class 0.455, concept 77.603) acc 0.797 | val loss 1.1303 acc 0.709 | 15s
+Epoch 32/99 | lr 1e-03 | train loss 0.9345 (class 0.451, concept 74.545) acc 0.802 | val loss 1.1136 acc 0.724 | 15s
+Epoch 33/99 | lr 1e-03 | train loss 0.9500 (class 0.447, concept 76.886) acc 0.828 | val loss 1.1072 acc 0.724 | 15s
+Epoch 34/99 | lr 1e-03 | train loss 0.9768 (class 0.465, concept 78.544) acc 0.776 | val loss 1.1058 acc 0.729 | 15s
+Epoch 35/99 | lr 1e-03 | train loss 0.9576 (class 0.443, concept 78.319) acc 0.786 | val loss 1.0954 acc 0.724 | 15s
+Epoch 36/99 | lr 1e-03 | train loss 0.9382 (class 0.434, concept 76.707) acc 0.789 | val loss 1.1076 acc 0.729 | 15s
+Epoch 37/99 | lr 1e-03 | train loss 0.9591 (class 0.461, concept 76.683) acc 0.794 | val loss 1.1018 acc 0.724 | 15s
+Epoch 38/99 | lr 1e-03 | train loss 0.9185 (class 0.441, concept 73.448) acc 0.792 | val loss 1.1019 acc 0.724 | 15s
+Epoch 39/99 | lr 1e-03 | train loss 0.9090 (class 0.450, concept 71.349) acc 0.805 | val loss 1.0963 acc 0.734 [best] | 15s
+Epoch 40/99 | lr 1e-03 | train loss 0.9344 (class 0.435, concept 76.068) acc 0.799 | val loss 1.0978 acc 0.739 [best] | 16s
+Epoch 41/99 | lr 1e-03 | train loss 0.9348 (class 0.460, concept 73.669) acc 0.786 | val loss 1.1025 acc 0.724 | 15s
+Epoch 42/99 | lr 1e-03 | train loss 0.9154 (class 0.442, concept 72.983) acc 0.794 | val loss 1.0919 acc 0.729 | 15s
+Epoch 43/99 | lr 1e-03 | train loss 0.9060 (class 0.433, concept 72.690) acc 0.802 | val loss 1.0808 acc 0.739 | 15s
+Epoch 44/99 | lr 1e-03 | train loss 0.9667 (class 0.454, concept 78.346) acc 0.805 | val loss 1.0767 acc 0.729 | 15s
+Epoch 45/99 | lr 1e-03 | train loss 0.9243 (class 0.439, concept 74.415) acc 0.802 | val loss 1.0819 acc 0.729 | 15s
+Epoch 46/99 | lr 1e-03 | train loss 0.9113 (class 0.434, concept 73.243) acc 0.799 | val loss 1.0721 acc 0.729 | 15s
+Epoch 47/99 | lr 1e-03 | train loss 0.8931 (class 0.421, concept 72.176) acc 0.810 | val loss 1.0625 acc 0.744 [best] | 15s
+Epoch 48/99 | lr 1e-03 | train loss 0.8753 (class 0.406, concept 71.423) acc 0.812 | val loss 1.0780 acc 0.729 | 15s
+Epoch 49/99 | lr 1e-03 | train loss 0.8906 (class 0.428, concept 71.180) acc 0.810 | val loss 1.0663 acc 0.734 | 15s
+Epoch 50/99 | lr 1e-03 | train loss 0.8771 (class 0.418, concept 70.474) acc 0.799 | val loss 1.0594 acc 0.739 | 15s
+Epoch 51/99 | lr 1e-03 | train loss 0.8998 (class 0.435, concept 71.707) acc 0.812 | val loss 1.0481 acc 0.749 [best] | 15s
+Epoch 52/99 | lr 1e-03 | train loss 0.8972 (class 0.426, concept 72.236) acc 0.792 | val loss 1.0514 acc 0.744 | 15s
+Epoch 53/99 | lr 1e-03 | train loss 0.8533 (class 0.394, concept 69.783) acc 0.828 | val loss 1.0539 acc 0.749 | 15s
+Epoch 54/99 | lr 1e-03 | train loss 0.8732 (class 0.422, concept 69.528) acc 0.794 | val loss 1.0614 acc 0.739 | 15s
+Epoch 55/99 | lr 1e-03 | train loss 0.9256 (class 0.443, concept 74.205) acc 0.807 | val loss 1.0478 acc 0.739 | 15s
+Epoch 56/99 | lr 1e-03 | train loss 0.8747 (class 0.427, concept 69.286) acc 0.792 | val loss 1.0498 acc 0.739 | 15s
+Epoch 57/99 | lr 1e-03 | train loss 0.8645 (class 0.404, concept 70.291) acc 0.833 | val loss 1.0418 acc 0.749 | 15s
+Epoch 58/99 | lr 1e-03 | train loss 0.8653 (class 0.432, concept 67.573) acc 0.805 | val loss 1.0428 acc 0.739 | 15s
+Epoch 59/99 | lr 1e-03 | train loss 0.8860 (class 0.426, concept 70.846) acc 0.805 | val loss 1.0452 acc 0.744 | 15s
+Epoch 60/99 | lr 1e-03 | train loss 0.8640 (class 0.386, concept 71.968) acc 0.831 | val loss 1.0479 acc 0.734 | 15s
+Epoch 61/99 | lr 1e-03 | train loss 0.9035 (class 0.447, concept 70.959) acc 0.805 | val loss 1.0301 acc 0.734 | 15s
+Epoch 62/99 | lr 1e-03 | train loss 0.8700 (class 0.411, concept 70.264) acc 0.797 | val loss 1.0278 acc 0.744 | 15s
+Epoch 63/99 | lr 1e-03 | train loss 0.8578 (class 0.413, concept 68.477) acc 0.815 | val loss 1.0294 acc 0.749 | 15s
+Epoch 64/99 | lr 1e-03 | train loss 0.8762 (class 0.407, concept 71.432) acc 0.815 | val loss 1.0414 acc 0.744 | 15s
+Epoch 65/99 | lr 1e-03 | train loss 0.8628 (class 0.449, concept 65.542) acc 0.807 | val loss 1.0359 acc 0.739 | 15s
+Epoch 66/99 | lr 1e-03 | train loss 0.8737 (class 0.443, concept 67.500) acc 0.805 | val loss 1.0326 acc 0.734 | 15s
+Epoch 67/99 | lr 1e-03 | train loss 0.8237 (class 0.403, concept 65.173) acc 0.815 | val loss 1.0219 acc 0.734 | 15s
+Epoch 68/99 | lr 1e-03 | train loss 0.8601 (class 0.419, concept 68.185) acc 0.807 | val loss 1.0355 acc 0.744 | 15s
+Epoch 69/99 | lr 1e-03 | train loss 0.8379 (class 0.403, concept 66.938) acc 0.823 | val loss 1.0375 acc 0.754 [best] | 15s
+Epoch 70/99 | lr 1e-03 | train loss 0.8136 (class 0.388, concept 65.376) acc 0.818 | val loss 1.0293 acc 0.744 | 15s
+Epoch 71/99 | lr 1e-03 | train loss 0.8416 (class 0.399, concept 67.819) acc 0.828 | val loss 1.0318 acc 0.744 | 15s
+Epoch 72/99 | lr 1e-03 | train loss 0.8045 (class 0.390, concept 63.943) acc 0.820 | val loss 1.0253 acc 0.744 | 15s
+Epoch 73/99 | lr 1e-03 | train loss 0.8301 (class 0.402, concept 66.049) acc 0.836 | val loss 1.0283 acc 0.744 | 15s
+Epoch 74/99 | lr 1e-03 | train loss 0.8205 (class 0.389, concept 66.081) acc 0.826 | val loss 1.0270 acc 0.749 | 15s
+Epoch 75/99 | lr 1e-03 | train loss 0.8181 (class 0.383, concept 66.407) acc 0.828 | val loss 1.0277 acc 0.749 | 15s
+Epoch 76/99 | lr 1e-03 | train loss 0.8499 (class 0.400, concept 68.750) acc 0.836 | val loss 1.0303 acc 0.749 | 15s
+Epoch 77/99 | lr 1e-03 | train loss 0.8327 (class 0.425, concept 64.083) acc 0.802 | val loss 1.0133 acc 0.729 | 15s
+Epoch 78/99 | lr 1e-03 | train loss 0.7906 (class 0.391, concept 62.059) acc 0.823 | val loss 1.0216 acc 0.754 | 15s
+Epoch 79/99 | lr 1e-03 | train loss 0.8563 (class 0.418, concept 67.809) acc 0.812 | val loss 1.0405 acc 0.739 | 15s
+Epoch 80/99 | lr 1e-03 | train loss 0.7992 (class 0.372, concept 65.150) acc 0.831 | val loss 1.0293 acc 0.759 [best] | 15s
+Epoch 81/99 | lr 1e-03 | train loss 0.7814 (class 0.362, concept 63.817) acc 0.849 | val loss 1.0265 acc 0.749 | 15s
+Epoch 82/99 | lr 1e-03 | train loss 0.7856 (class 0.372, concept 63.337) acc 0.823 | val loss 1.0338 acc 0.744 | 15s
+Epoch 83/99 | lr 1e-03 | train loss 0.8090 (class 0.389, concept 64.674) acc 0.812 | val loss 1.0404 acc 0.749 | 15s
+Epoch 84/99 | lr 1e-03 | train loss 0.7733 (class 0.366, concept 62.383) acc 0.836 | val loss 1.0336 acc 0.759 | 15s
+Epoch 85/99 | lr 1e-03 | train loss 0.8066 (class 0.384, concept 64.799) acc 0.820 | val loss 1.0292 acc 0.754 | 15s
+Epoch 86/99 | lr 1e-03 | train loss 0.8051 (class 0.352, concept 67.867) acc 0.849 | val loss 1.0371 acc 0.749 | 15s
+Epoch 87/99 | lr 1e-03 | train loss 0.7766 (class 0.376, concept 61.817) acc 0.839 | val loss 1.0383 acc 0.759 | 15s
+Epoch 88/99 | lr 1e-03 | train loss 0.7653 (class 0.328, concept 65.157) acc 0.857 | val loss 1.0301 acc 0.744 | 17s
+Epoch 89/99 | lr 1e-03 | train loss 0.7621 (class 0.338, concept 63.741) acc 0.846 | val loss 1.0299 acc 0.739 | 15s
+Epoch 90/99 | lr 1e-03 | train loss 0.7868 (class 0.360, concept 64.711) acc 0.857 | val loss 1.0440 acc 0.749 | 16s
+Epoch 91/99 | lr 1e-03 | train loss 0.8089 (class 0.375, concept 66.070) acc 0.828 | val loss 1.0278 acc 0.749 | 15s
+Epoch 92/99 | lr 1e-03 | train loss 0.7941 (class 0.382, concept 63.460) acc 0.823 | val loss 1.0266 acc 0.744 | 16s
+Epoch 93/99 | lr 1e-03 | train loss 0.7969 (class 0.369, concept 65.107) acc 0.826 | val loss 1.0206 acc 0.744 | 15s
+Epoch 94/99 | lr 1e-03 | train loss 0.7730 (class 0.373, concept 61.648) acc 0.826 | val loss 1.0148 acc 0.749 | 15s
+Epoch 95/99 | lr 1e-03 | train loss 0.7784 (class 0.354, concept 64.209) acc 0.846 | val loss 1.0155 acc 0.754 | 15s
+Epoch 96/99 | lr 1e-03 | train loss 0.7619 (class 0.343, concept 63.243) acc 0.859 | val loss 1.0163 acc 0.749 | 15s
+Epoch 97/99 | lr 1e-03 | train loss 0.7854 (class 0.363, concept 64.227) acc 0.849 | val loss 1.0142 acc 0.764 [best] | 15s
+Epoch 98/99 | lr 1e-03 | train loss 0.8023 (class 0.383, concept 64.388) acc 0.844 | val loss 1.0118 acc 0.749 | 15s
+Epoch 99/99 | lr 1e-03 | train loss 0.7642 (class 0.349, concept 62.923) acc 0.846 | val loss 1.0104 acc 0.734 | 15s
+Evaluating validation at best epoch 97 and all 128 concept subsets
+Validation saved to /Users/nhathuy/Desktop/HK1_26-27/KLTN/DermaXAI-Explainable-AI-for-Skin-Lesion-Classification/results/derm7pt/cbm_efficientnet_b0_paper/seed42_e100_acc4/validation.json

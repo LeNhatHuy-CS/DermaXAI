@@ -1,0 +1,3600 @@
+{
+  "model": "blackbox_efficientnet_b0_paper",
+  "hyperparameters": {
+    "model": "blackbox_efficientnet_b0_paper",
+    "author_code": {
+      "repo": "https://github.com/yewsiang/ConceptBottleneck",
+      "commit": "d6353f270702b92feb5b084a6fd065f891d583f8",
+      "recipe": "README 4b. Standard, No Bottleneck (train_X_to_y)"
+    },
+    "backbone": "efficientnet_b0",
+    "pretrained_weights": "ImageNet DEFAULT",
+    "backbone_trainable": true,
+    "seed": 42,
+    "epochs": 100,
+    "batch_size": 64,
+    "image_size": 299,
+    "dropout": 0.5,
+    "head": "Linear(1280, 2), truncated normal std 0.1 (±2 std)",
+    "optimizer": "SGD",
+    "learning_rate": 0.01,
+    "momentum": 0.9,
+    "weight_decay": 0.0004,
+    "scheduler": "StepLR(step_size=20, gamma=0.1) stepped while epoch <= 40 (min lr 0.0001)",
+    "class_weights": false,
+    "train_sampler": "shuffle",
+    "train_drop_last": true,
+    "transforms": "CUB/dataset.py transforms",
+    "checkpoint_selection": "best validation accuracy (argmax)",
+    "adaptations": [
+      "EfficientNet-B0 backbone without auxiliary head",
+      "Derm7pt split and binary diagnosis",
+      "100 epochs",
+      "gradient accumulation 4 x 16 (same batches and gradient; BatchNorm over micro-batches)"
+    ],
+    "gradient_accumulation": 4,
+    "device": "mps",
+    "deterministic_algorithms": "warn_only",
+    "max_train_batches": null
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.8450145137806734,
+        "accuracy": 0.5885416666666666
+      },
+      "validation": {
+        "loss": 0.7138091325759888,
+        "accuracy": 0.5812807881773399
+      },
+      "best": true,
+      "seconds": 16.06834933301434
+    },
+    {
+      "epoch": 1,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.7289265164484581,
+        "accuracy": 0.7552083333333334
+      },
+      "validation": {
+        "loss": 0.856157660484314,
+        "accuracy": 0.7093596059113301
+      },
+      "best": true,
+      "seconds": 15.478407999966294
+    },
+    {
+      "epoch": 2,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.5837797708809376,
+        "accuracy": 0.7682291666666666
+      },
+      "validation": {
+        "loss": 0.7185331583023071,
+        "accuracy": 0.6403940886699507
+      },
+      "best": false,
+      "seconds": 15.424827540991828
+    },
+    {
+      "epoch": 3,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.4882291207710902,
+        "accuracy": 0.7734375
+      },
+      "validation": {
+        "loss": 0.5752354860305786,
+        "accuracy": 0.7044334975369458
+      },
+      "best": false,
+      "seconds": 15.52131662494503
+    },
+    {
+      "epoch": 4,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.4789399765431881,
+        "accuracy": 0.7864583333333334
+      },
+      "validation": {
+        "loss": 0.6024615168571472,
+        "accuracy": 0.7241379310344828
+      },
+      "best": true,
+      "seconds": 17.445365166990086
+    },
+    {
+      "epoch": 5,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.4481613567719857,
+        "accuracy": 0.8229166666666666
+      },
+      "validation": {
+        "loss": 0.5461726188659668,
+        "accuracy": 0.729064039408867
+      },
+      "best": true,
+      "seconds": 16.769858833868057
+    },
+    {
+      "epoch": 6,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.40804513233403367,
+        "accuracy": 0.8203125
+      },
+      "validation": {
+        "loss": 0.5724874138832092,
+        "accuracy": 0.7192118226600985
+      },
+      "best": false,
+      "seconds": 17.909819583175704
+    },
+    {
+      "epoch": 7,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.44835613792141277,
+        "accuracy": 0.7916666666666666
+      },
+      "validation": {
+        "loss": 0.5415776371955872,
+        "accuracy": 0.7487684729064039
+      },
+      "best": true,
+      "seconds": 15.89383574994281
+    },
+    {
+      "epoch": 8,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.4035964651654164,
+        "accuracy": 0.8177083333333334
+      },
+      "validation": {
+        "loss": 0.5598291754722595,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 17.185316916089505
+    },
+    {
+      "epoch": 9,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.3779301264633735,
+        "accuracy": 0.828125
+      },
+      "validation": {
+        "loss": 0.5038959980010986,
+        "accuracy": 0.7733990147783252
+      },
+      "best": true,
+      "seconds": 16.277669209055603
+    },
+    {
+      "epoch": 10,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.3689091671258211,
+        "accuracy": 0.8385416666666666
+      },
+      "validation": {
+        "loss": 0.5333772301673889,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.525564500130713
+    },
+    {
+      "epoch": 11,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.31466216407716274,
+        "accuracy": 0.8723958333333334
+      },
+      "validation": {
+        "loss": 0.51662278175354,
+        "accuracy": 0.7684729064039408
+      },
+      "best": false,
+      "seconds": 15.508835749933496
+    },
+    {
+      "epoch": 12,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.33392233525713283,
+        "accuracy": 0.8697916666666666
+      },
+      "validation": {
+        "loss": 0.5362624526023865,
+        "accuracy": 0.7783251231527094
+      },
+      "best": true,
+      "seconds": 16.45993437501602
+    },
+    {
+      "epoch": 13,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.28084035124629736,
+        "accuracy": 0.8802083333333334
+      },
+      "validation": {
+        "loss": 0.5402800440788269,
+        "accuracy": 0.7881773399014779
+      },
+      "best": true,
+      "seconds": 15.372691833879799
+    },
+    {
+      "epoch": 14,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.2538606549302737,
+        "accuracy": 0.8802083333333334
+      },
+      "validation": {
+        "loss": 0.55164635181427,
+        "accuracy": 0.7684729064039408
+      },
+      "best": false,
+      "seconds": 15.413203417090699
+    },
+    {
+      "epoch": 15,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.3042203467339277,
+        "accuracy": 0.8645833333333334
+      },
+      "validation": {
+        "loss": 0.5352250933647156,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 15.638208625139669
+    },
+    {
+      "epoch": 16,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.2932989038527012,
+        "accuracy": 0.8880208333333334
+      },
+      "validation": {
+        "loss": 0.5543429255485535,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 17.000563208013773
+    },
+    {
+      "epoch": 17,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.27926231268793344,
+        "accuracy": 0.9010416666666666
+      },
+      "validation": {
+        "loss": 0.5691825747489929,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 17.801281958119944
+    },
+    {
+      "epoch": 18,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.27366581683357555,
+        "accuracy": 0.8828125
+      },
+      "validation": {
+        "loss": 0.5674269199371338,
+        "accuracy": 0.7339901477832512
+      },
+      "best": false,
+      "seconds": 16.517459250055254
+    },
+    {
+      "epoch": 19,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.2319081767151753,
+        "accuracy": 0.8932291666666666
+      },
+      "validation": {
+        "loss": 0.6312652826309204,
+        "accuracy": 0.7389162561576355
+      },
+      "best": false,
+      "seconds": 16.239641582826152
+    },
+    {
+      "epoch": 20,
+      "lr": 0.01,
+      "train": {
+        "loss": 0.2523693231244882,
+        "accuracy": 0.9010416666666666
+      },
+      "validation": {
+        "loss": 0.608637273311615,
+        "accuracy": 0.7389162561576355
+      },
+      "best": false,
+      "seconds": 17.245619166875258
+    },
+    {
+      "epoch": 21,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.21129768093427023,
+        "accuracy": 0.8984375
+      },
+      "validation": {
+        "loss": 0.5983673930168152,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 16.72288200003095
+    },
+    {
+      "epoch": 22,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.26699241312841576,
+        "accuracy": 0.9036458333333334
+      },
+      "validation": {
+        "loss": 0.5945163369178772,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.831112625077367
+    },
+    {
+      "epoch": 23,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.30131176533177495,
+        "accuracy": 0.8776041666666666
+      },
+      "validation": {
+        "loss": 0.5910318493843079,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 17.72969670803286
+    },
+    {
+      "epoch": 24,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.21233497218539318,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.5935105085372925,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.185015249997377
+    },
+    {
+      "epoch": 25,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.20900708359355727,
+        "accuracy": 0.921875
+      },
+      "validation": {
+        "loss": 0.5930466651916504,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 16.69838354201056
+    },
+    {
+      "epoch": 26,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.19340274715796113,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.5966628789901733,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.66756962495856
+    },
+    {
+      "epoch": 27,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.21251708175987005,
+        "accuracy": 0.890625
+      },
+      "validation": {
+        "loss": 0.5853709578514099,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 17.30627637519501
+    },
+    {
+      "epoch": 28,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.20470909976089993,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.5937895178794861,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 17.830841291928664
+    },
+    {
+      "epoch": 29,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.2522948927556475,
+        "accuracy": 0.8932291666666666
+      },
+      "validation": {
+        "loss": 0.5877907872200012,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.251510542118922
+    },
+    {
+      "epoch": 30,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.2172393895064791,
+        "accuracy": 0.8958333333333334
+      },
+      "validation": {
+        "loss": 0.5905115008354187,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.006290249992162
+    },
+    {
+      "epoch": 31,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.19025952539717159,
+        "accuracy": 0.9166666666666666
+      },
+      "validation": {
+        "loss": 0.5852811336517334,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 16.500054666073993
+    },
+    {
+      "epoch": 32,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.1459255926311016,
+        "accuracy": 0.9479166666666666
+      },
+      "validation": {
+        "loss": 0.5800963640213013,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.46846016589552
+    },
+    {
+      "epoch": 33,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.22188497489939132,
+        "accuracy": 0.9036458333333334
+      },
+      "validation": {
+        "loss": 0.5886107683181763,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.355167290894315
+    },
+    {
+      "epoch": 34,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.18771702547868094,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.5988817811012268,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 16.04287500004284
+    },
+    {
+      "epoch": 35,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.17516238040601215,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5906798839569092,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.254019875079393
+    },
+    {
+      "epoch": 36,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.2339937835931778,
+        "accuracy": 0.8984375
+      },
+      "validation": {
+        "loss": 0.5938836932182312,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.854689750121906
+    },
+    {
+      "epoch": 37,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.24882816337049007,
+        "accuracy": 0.90625
+      },
+      "validation": {
+        "loss": 0.5977968573570251,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.101423958083615
+    },
+    {
+      "epoch": 38,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.17500097739199796,
+        "accuracy": 0.9401041666666666
+      },
+      "validation": {
+        "loss": 0.6013150215148926,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.11462533310987
+    },
+    {
+      "epoch": 39,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.22688496640572944,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.5965459942817688,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.969066000077873
+    },
+    {
+      "epoch": 40,
+      "lr": 0.001,
+      "train": {
+        "loss": 0.19401443097740412,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5957473516464233,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 16.155595583841205
+    },
+    {
+      "epoch": 41,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19358373278131089,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.597120463848114,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.149889833992347
+    },
+    {
+      "epoch": 42,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19665893632918596,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.5955881476402283,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.256015833001584
+    },
+    {
+      "epoch": 43,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20832068814585605,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.6062778830528259,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.398505416000262
+    },
+    {
+      "epoch": 44,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18847469054162502,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.598216712474823,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.164279459044337
+    },
+    {
+      "epoch": 45,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20985902535418668,
+        "accuracy": 0.9036458333333334
+      },
+      "validation": {
+        "loss": 0.5904015898704529,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.388224458089098
+    },
+    {
+      "epoch": 46,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18493073340505362,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.6059909462928772,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.528154583880678
+    },
+    {
+      "epoch": 47,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.21687852932761112,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.6015236973762512,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 17.869886042084545
+    },
+    {
+      "epoch": 48,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.21360056785245737,
+        "accuracy": 0.90625
+      },
+      "validation": {
+        "loss": 0.5892624258995056,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 16.18513337499462
+    },
+    {
+      "epoch": 49,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19921967185412845,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.6015450358390808,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 15.582276500063017
+    },
+    {
+      "epoch": 50,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.21605606966962418,
+        "accuracy": 0.9166666666666666
+      },
+      "validation": {
+        "loss": 0.5939093828201294,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.584934042068198
+    },
+    {
+      "epoch": 51,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.16950168600305915,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.6091858744621277,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 15.492413083091378
+    },
+    {
+      "epoch": 52,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18908194017906985,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.6046780943870544,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.157654708018526
+    },
+    {
+      "epoch": 53,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.17101397179067135,
+        "accuracy": 0.9322916666666666
+      },
+      "validation": {
+        "loss": 0.6020342707633972,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.628219459205866
+    },
+    {
+      "epoch": 54,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18888484438260397,
+        "accuracy": 0.9322916666666666
+      },
+      "validation": {
+        "loss": 0.6053849458694458,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.355442458065227
+    },
+    {
+      "epoch": 55,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19426714008053145,
+        "accuracy": 0.9375
+      },
+      "validation": {
+        "loss": 0.591298520565033,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.495695458026603
+    },
+    {
+      "epoch": 56,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20459416198233762,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.5876938700675964,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.735020792111754
+    },
+    {
+      "epoch": 57,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.2235790827932457,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.5891304016113281,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.63083191611804
+    },
+    {
+      "epoch": 58,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.234634590956072,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.597186267375946,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.85545879090205
+    },
+    {
+      "epoch": 59,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.23517148538182178,
+        "accuracy": 0.9010416666666666
+      },
+      "validation": {
+        "loss": 0.5955893993377686,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 16.703585916897282
+    },
+    {
+      "epoch": 60,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18038139585405588,
+        "accuracy": 0.921875
+      },
+      "validation": {
+        "loss": 0.5978394150733948,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.604303291998804
+    },
+    {
+      "epoch": 61,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1858801847944657,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5907729864120483,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 16.501498958095908
+    },
+    {
+      "epoch": 62,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.22192810103297234,
+        "accuracy": 0.9088541666666666
+      },
+      "validation": {
+        "loss": 0.6027084589004517,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.671616917010397
+    },
+    {
+      "epoch": 63,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19020441205551228,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5907325744628906,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.762721124803647
+    },
+    {
+      "epoch": 64,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18615816331778964,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5969396233558655,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 15.732684209011495
+    },
+    {
+      "epoch": 65,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.17107415882249674,
+        "accuracy": 0.9375
+      },
+      "validation": {
+        "loss": 0.5911228060722351,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 16.319554291898385
+    },
+    {
+      "epoch": 66,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18774387737115225,
+        "accuracy": 0.9270833333333334
+      },
+      "validation": {
+        "loss": 0.5831156373023987,
+        "accuracy": 0.7684729064039408
+      },
+      "best": false,
+      "seconds": 15.750500458991155
+    },
+    {
+      "epoch": 67,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.22174726178248724,
+        "accuracy": 0.8984375
+      },
+      "validation": {
+        "loss": 0.599406361579895,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.515187249984592
+    },
+    {
+      "epoch": 68,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20249207379917303,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.5830079913139343,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 15.54307029186748
+    },
+    {
+      "epoch": 69,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19671733180681863,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.5867322087287903,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.368219417054206
+    },
+    {
+      "epoch": 70,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1740112112214168,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5918467044830322,
+        "accuracy": 0.7733990147783252
+      },
+      "best": false,
+      "seconds": 15.409756500041112
+    },
+    {
+      "epoch": 71,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.16084786411374807,
+        "accuracy": 0.921875
+      },
+      "validation": {
+        "loss": 0.5948348641395569,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 15.29040520801209
+    },
+    {
+      "epoch": 72,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.2567826670904954,
+        "accuracy": 0.9036458333333334
+      },
+      "validation": {
+        "loss": 0.5968742370605469,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.579008500091732
+    },
+    {
+      "epoch": 73,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1682244890059034,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5904533267021179,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.30578749999404
+    },
+    {
+      "epoch": 74,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19323950664450726,
+        "accuracy": 0.9114583333333334
+      },
+      "validation": {
+        "loss": 0.5911816954612732,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.281108957948163
+    },
+    {
+      "epoch": 75,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.22667504816005626,
+        "accuracy": 0.9036458333333334
+      },
+      "validation": {
+        "loss": 0.5931521654129028,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.29648679215461
+    },
+    {
+      "epoch": 76,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1974744706725081,
+        "accuracy": 0.921875
+      },
+      "validation": {
+        "loss": 0.5955395102500916,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.263112915912643
+    },
+    {
+      "epoch": 77,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18997695995494723,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5973142385482788,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.245407707989216
+    },
+    {
+      "epoch": 78,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.2283743858958284,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5881031155586243,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.217434166930616
+    },
+    {
+      "epoch": 79,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18638407873610655,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.6041682362556458,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.29404095793143
+    },
+    {
+      "epoch": 80,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.17990392865613103,
+        "accuracy": 0.921875
+      },
+      "validation": {
+        "loss": 0.5941271185874939,
+        "accuracy": 0.7438423645320197
+      },
+      "best": false,
+      "seconds": 15.091197083005682
+    },
+    {
+      "epoch": 81,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20877612413217625,
+        "accuracy": 0.9140625
+      },
+      "validation": {
+        "loss": 0.6090882420539856,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.34462320804596
+    },
+    {
+      "epoch": 82,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.23402461114649972,
+        "accuracy": 0.9088541666666666
+      },
+      "validation": {
+        "loss": 0.5973613858222961,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.33210604195483
+    },
+    {
+      "epoch": 83,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.22928903034577766,
+        "accuracy": 0.9166666666666666
+      },
+      "validation": {
+        "loss": 0.5992462635040283,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.286769208032638
+    },
+    {
+      "epoch": 84,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.17034909905244908,
+        "accuracy": 0.9322916666666666
+      },
+      "validation": {
+        "loss": 0.5951429009437561,
+        "accuracy": 0.7389162561576355
+      },
+      "best": false,
+      "seconds": 15.277199166826904
+    },
+    {
+      "epoch": 85,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.2070891639838616,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.5945979952812195,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.27409500000067
+    },
+    {
+      "epoch": 86,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.15040409533927837,
+        "accuracy": 0.9505208333333334
+      },
+      "validation": {
+        "loss": 0.6058387160301208,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.224621499888599
+    },
+    {
+      "epoch": 87,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.23363810715576014,
+        "accuracy": 0.9088541666666666
+      },
+      "validation": {
+        "loss": 0.5927265286445618,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.265049749985337
+    },
+    {
+      "epoch": 88,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1692154280220469,
+        "accuracy": 0.9401041666666666
+      },
+      "validation": {
+        "loss": 0.5913649797439575,
+        "accuracy": 0.7635467980295566
+      },
+      "best": false,
+      "seconds": 15.289385166019201
+    },
+    {
+      "epoch": 89,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1713265508102874,
+        "accuracy": 0.9348958333333334
+      },
+      "validation": {
+        "loss": 0.6095030903816223,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.238601375138387
+    },
+    {
+      "epoch": 90,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.23208059618870416,
+        "accuracy": 0.90625
+      },
+      "validation": {
+        "loss": 0.5951598882675171,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.339164458913729
+    },
+    {
+      "epoch": 91,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19717313162982464,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5933745503425598,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.276679333066568
+    },
+    {
+      "epoch": 92,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.2248129965737462,
+        "accuracy": 0.9088541666666666
+      },
+      "validation": {
+        "loss": 0.5946916341781616,
+        "accuracy": 0.7684729064039408
+      },
+      "best": false,
+      "seconds": 15.219722458161414
+    },
+    {
+      "epoch": 93,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.19025589292868972,
+        "accuracy": 0.9244791666666666
+      },
+      "validation": {
+        "loss": 0.5909465551376343,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.277227249927819
+    },
+    {
+      "epoch": 94,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1741408264885346,
+        "accuracy": 0.9322916666666666
+      },
+      "validation": {
+        "loss": 0.587477445602417,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.260207457933575
+    },
+    {
+      "epoch": 95,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20679572317749262,
+        "accuracy": 0.9166666666666666
+      },
+      "validation": {
+        "loss": 0.6019136309623718,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.351863957941532
+    },
+    {
+      "epoch": 96,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.18814834921310344,
+        "accuracy": 0.9375
+      },
+      "validation": {
+        "loss": 0.5888438820838928,
+        "accuracy": 0.7536945812807881
+      },
+      "best": false,
+      "seconds": 15.243114958982915
+    },
+    {
+      "epoch": 97,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1673486498184502,
+        "accuracy": 0.9296875
+      },
+      "validation": {
+        "loss": 0.5985229015350342,
+        "accuracy": 0.7487684729064039
+      },
+      "best": false,
+      "seconds": 15.309940957929939
+    },
+    {
+      "epoch": 98,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.20070828264579177,
+        "accuracy": 0.9166666666666666
+      },
+      "validation": {
+        "loss": 0.5899279117584229,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.261367375031114
+    },
+    {
+      "epoch": 99,
+      "lr": 0.00010000000000000002,
+      "train": {
+        "loss": 0.1789989840860168,
+        "accuracy": 0.9192708333333334
+      },
+      "validation": {
+        "loss": 0.5879331231117249,
+        "accuracy": 0.7586206896551724
+      },
+      "best": false,
+      "seconds": 15.203052875120193
+    }
+  ],
+  "best_epoch": 13,
+  "concept_schema": {
+    "version": 1,
+    "concept_names": [
+      "pigment_network",
+      "streaks",
+      "pigmentation",
+      "regression_structures",
+      "dots_and_globules",
+      "blue_whitish_veil",
+      "vascular_structures"
+    ],
+    "concept_num_classes": {
+      "pigment_network": 3,
+      "streaks": 3,
+      "pigmentation": 5,
+      "regression_structures": 4,
+      "dots_and_globules": 3,
+      "blue_whitish_veil": 2,
+      "vascular_structures": 8
+    },
+    "offsets": {
+      "pigment_network": 0,
+      "streaks": 3,
+      "pigmentation": 6,
+      "regression_structures": 11,
+      "dots_and_globules": 15,
+      "blue_whitish_veil": 18,
+      "vascular_structures": 20
+    },
+    "total_states": 28,
+    "label_mapping": {
+      "pigment_network": {
+        "absent": 0,
+        "atypical": 1,
+        "typical": 2
+      },
+      "streaks": {
+        "absent": 0,
+        "irregular": 1,
+        "regular": 2
+      },
+      "pigmentation": {
+        "absent": 0,
+        "diffuse irregular": 1,
+        "diffuse regular": 2,
+        "localized irregular": 3,
+        "localized regular": 4
+      },
+      "regression_structures": {
+        "absent": 0,
+        "blue areas": 1,
+        "combinations": 2,
+        "white areas": 3
+      },
+      "dots_and_globules": {
+        "absent": 0,
+        "irregular": 1,
+        "regular": 2
+      },
+      "blue_whitish_veil": {
+        "absent": 0,
+        "present": 1
+      },
+      "vascular_structures": {
+        "absent": 0,
+        "arborizing": 1,
+        "comma": 2,
+        "dotted": 3,
+        "hairpin": 4,
+        "linear irregular": 5,
+        "within regression": 6,
+        "wreath": 7
+      }
+    },
+    "sha256": "cf680abdaa56e5b608e85addaff15f078abb73f18f655923effd4125823c8365"
+  },
+  "manifest_fingerprint": {
+    "version": "newline_lf_v1",
+    "raw_sha256": "e21cdc7756f12c3ad6684d27edff0e63f96097ee955c2b0e9c5f25c50e3ac102",
+    "normalized_sha256": "e21cdc7756f12c3ad6684d27edff0e63f96097ee955c2b0e9c5f25c50e3ac102"
+  },
+  "checkpoint_path": "/Users/nhathuy/Desktop/HK1_26-27/KLTN/DermaXAI-Explainable-AI-for-Skin-Lesion-Classification/results/derm7pt/blackbox_efficientnet_b0_paper/seed42_e100_acc4/best.pth",
+  "checkpoint_sha256": "c70657d53de546633031bf511c71c0dbdbd79399cd2fb57512cdd098600a2ed7",
+  "test_evaluated": false,
+  "decision_threshold": 0.4658361077308655,
+  "validation_metrics_official_argmax": {
+    "accuracy": 0.7881773399014779,
+    "balanced_accuracy": 0.7270260909720618,
+    "sensitivity": 0.5737704918032787,
+    "specificity": 0.8802816901408451,
+    "precision": 0.6730769230769231,
+    "f1_melanoma": 0.6194690265486725,
+    "f1_macro": 0.7363556736838925,
+    "roc_auc": 0.7966982221196028,
+    "pr_auc": 0.6787355470762406,
+    "confusion_matrix": {
+      "tn": 125,
+      "fp": 17,
+      "fn": 26,
+      "tp": 35
+    },
+    "total_samples": 203,
+    "pos_samples": 61,
+    "neg_samples": 142
+  },
+  "validation_metrics": {
+    "accuracy": 0.7980295566502463,
+    "balanced_accuracy": 0.7480951281459247,
+    "sensitivity": 0.6229508196721312,
+    "specificity": 0.8732394366197183,
+    "precision": 0.6785714285714286,
+    "f1_melanoma": 0.6495726495726496,
+    "f1_macro": 0.7538520687309616,
+    "roc_auc": 0.7966982221196028,
+    "pr_auc": 0.6787355470762406,
+    "confusion_matrix": {
+      "tn": 124,
+      "fp": 18,
+      "fn": 23,
+      "tp": 38
+    },
+    "total_samples": 203,
+    "pos_samples": 61,
+    "neg_samples": 142
+  },
+  "validation_predictions": [
+    {
+      "case_num": 2,
+      "source_index": 1,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.09454481303691864
+    },
+    {
+      "case_num": 6,
+      "source_index": 5,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.4466326832771301
+    },
+    {
+      "case_num": 12,
+      "source_index": 11,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.20467735826969147
+    },
+    {
+      "case_num": 14,
+      "source_index": 13,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.397938072681427
+    },
+    {
+      "case_num": 20,
+      "source_index": 19,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.24227239191532135
+    },
+    {
+      "case_num": 26,
+      "source_index": 25,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.35492613911628723
+    },
+    {
+      "case_num": 37,
+      "source_index": 36,
+      "split": "valid",
+      "diagnosis": "basal cell carcinoma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 1.877039176179096e-05
+    },
+    {
+      "case_num": 57,
+      "source_index": 56,
+      "split": "valid",
+      "diagnosis": "blue nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0006321646505966783
+    },
+    {
+      "case_num": 59,
+      "source_index": 58,
+      "split": "valid",
+      "diagnosis": "blue nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009703205898404121
+    },
+    {
+      "case_num": 70,
+      "source_index": 69,
+      "split": "valid",
+      "diagnosis": "blue nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.7608563899993896
+    },
+    {
+      "case_num": 75,
+      "source_index": 74,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.01529866736382246
+    },
+    {
+      "case_num": 76,
+      "source_index": 75,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009882300160825253
+    },
+    {
+      "case_num": 77,
+      "source_index": 76,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.02076563984155655
+    },
+    {
+      "case_num": 83,
+      "source_index": 82,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0017799895722419024
+    },
+    {
+      "case_num": 105,
+      "source_index": 104,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.11420860886573792
+    },
+    {
+      "case_num": 122,
+      "source_index": 121,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.13106714189052582
+    },
+    {
+      "case_num": 128,
+      "source_index": 127,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.10739395022392273
+    },
+    {
+      "case_num": 131,
+      "source_index": 130,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.015088330954313278
+    },
+    {
+      "case_num": 133,
+      "source_index": 132,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.38369977474212646
+    },
+    {
+      "case_num": 142,
+      "source_index": 141,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.09093251824378967
+    },
+    {
+      "case_num": 143,
+      "source_index": 142,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.598932683467865
+    },
+    {
+      "case_num": 156,
+      "source_index": 155,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.8488429188728333
+    },
+    {
+      "case_num": 165,
+      "source_index": 164,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0739247128367424
+    },
+    {
+      "case_num": 166,
+      "source_index": 165,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.030390305444598198
+    },
+    {
+      "case_num": 175,
+      "source_index": 174,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.00028327261679805815
+    },
+    {
+      "case_num": 187,
+      "source_index": 186,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0018377441447228193
+    },
+    {
+      "case_num": 190,
+      "source_index": 189,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.025329144671559334
+    },
+    {
+      "case_num": 192,
+      "source_index": 191,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.017485905438661575
+    },
+    {
+      "case_num": 195,
+      "source_index": 194,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.23215386271476746
+    },
+    {
+      "case_num": 204,
+      "source_index": 203,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.04057588055729866
+    },
+    {
+      "case_num": 210,
+      "source_index": 209,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0016007638769224286
+    },
+    {
+      "case_num": 211,
+      "source_index": 210,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.01398884691298008
+    },
+    {
+      "case_num": 217,
+      "source_index": 216,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.12527792155742645
+    },
+    {
+      "case_num": 219,
+      "source_index": 218,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0038884824607521296
+    },
+    {
+      "case_num": 226,
+      "source_index": 225,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.31952378153800964
+    },
+    {
+      "case_num": 234,
+      "source_index": 233,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.03457720950245857
+    },
+    {
+      "case_num": 238,
+      "source_index": 237,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.004039335995912552
+    },
+    {
+      "case_num": 240,
+      "source_index": 239,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.001248405547812581
+    },
+    {
+      "case_num": 245,
+      "source_index": 244,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.003752041608095169
+    },
+    {
+      "case_num": 247,
+      "source_index": 246,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.03429478406906128
+    },
+    {
+      "case_num": 248,
+      "source_index": 247,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.2859828770160675
+    },
+    {
+      "case_num": 258,
+      "source_index": 257,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.007640930358320475
+    },
+    {
+      "case_num": 266,
+      "source_index": 265,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.21257835626602173
+    },
+    {
+      "case_num": 278,
+      "source_index": 277,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0015890185022726655
+    },
+    {
+      "case_num": 284,
+      "source_index": 283,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0012010553618893027
+    },
+    {
+      "case_num": 286,
+      "source_index": 285,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.005843103397637606
+    },
+    {
+      "case_num": 307,
+      "source_index": 306,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.027143528684973717
+    },
+    {
+      "case_num": 317,
+      "source_index": 316,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.06585292518138885
+    },
+    {
+      "case_num": 318,
+      "source_index": 317,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.646981418132782
+    },
+    {
+      "case_num": 323,
+      "source_index": 322,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.013653065077960491
+    },
+    {
+      "case_num": 330,
+      "source_index": 329,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.032320279628038406
+    },
+    {
+      "case_num": 332,
+      "source_index": 331,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.03309273719787598
+    },
+    {
+      "case_num": 334,
+      "source_index": 333,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.04002594202756882
+    },
+    {
+      "case_num": 346,
+      "source_index": 345,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.05539262667298317
+    },
+    {
+      "case_num": 356,
+      "source_index": 355,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009831332601606846
+    },
+    {
+      "case_num": 365,
+      "source_index": 364,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.11352939903736115
+    },
+    {
+      "case_num": 375,
+      "source_index": 374,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.027825674042105675
+    },
+    {
+      "case_num": 376,
+      "source_index": 375,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.03420436009764671
+    },
+    {
+      "case_num": 378,
+      "source_index": 377,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.7128335237503052
+    },
+    {
+      "case_num": 393,
+      "source_index": 392,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.14887234568595886
+    },
+    {
+      "case_num": 396,
+      "source_index": 395,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.17587855458259583
+    },
+    {
+      "case_num": 398,
+      "source_index": 397,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.12026523798704147
+    },
+    {
+      "case_num": 399,
+      "source_index": 398,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.4170500934123993
+    },
+    {
+      "case_num": 407,
+      "source_index": 406,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.717738151550293
+    },
+    {
+      "case_num": 410,
+      "source_index": 409,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.04737181216478348
+    },
+    {
+      "case_num": 412,
+      "source_index": 411,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.08365096896886826
+    },
+    {
+      "case_num": 419,
+      "source_index": 418,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.10263003408908844
+    },
+    {
+      "case_num": 422,
+      "source_index": 421,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.006959664635360241
+    },
+    {
+      "case_num": 431,
+      "source_index": 430,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.16782405972480774
+    },
+    {
+      "case_num": 436,
+      "source_index": 435,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.8920041918754578
+    },
+    {
+      "case_num": 437,
+      "source_index": 436,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.05856435000896454
+    },
+    {
+      "case_num": 440,
+      "source_index": 439,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.003605060512199998
+    },
+    {
+      "case_num": 442,
+      "source_index": 441,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.09313354641199112
+    },
+    {
+      "case_num": 455,
+      "source_index": 454,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.000275888160103932
+    },
+    {
+      "case_num": 458,
+      "source_index": 457,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.013300331309437752
+    },
+    {
+      "case_num": 461,
+      "source_index": 460,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.010719764046370983
+    },
+    {
+      "case_num": 466,
+      "source_index": 465,
+      "split": "valid",
+      "diagnosis": "clark nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.3408147990703583
+    },
+    {
+      "case_num": 473,
+      "source_index": 472,
+      "split": "valid",
+      "diagnosis": "combined nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.23641110956668854
+    },
+    {
+      "case_num": 475,
+      "source_index": 474,
+      "split": "valid",
+      "diagnosis": "combined nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009829354472458363
+    },
+    {
+      "case_num": 479,
+      "source_index": 478,
+      "split": "valid",
+      "diagnosis": "combined nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.201384037733078
+    },
+    {
+      "case_num": 489,
+      "source_index": 488,
+      "split": "valid",
+      "diagnosis": "congenital nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0032901635859161615
+    },
+    {
+      "case_num": 498,
+      "source_index": 497,
+      "split": "valid",
+      "diagnosis": "congenital nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.5251568555831909
+    },
+    {
+      "case_num": 507,
+      "source_index": 506,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0011124382726848125
+    },
+    {
+      "case_num": 513,
+      "source_index": 512,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.45802682638168335
+    },
+    {
+      "case_num": 520,
+      "source_index": 519,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.13005290925502777
+    },
+    {
+      "case_num": 523,
+      "source_index": 522,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.02110017091035843
+    },
+    {
+      "case_num": 526,
+      "source_index": 525,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0780935063958168
+    },
+    {
+      "case_num": 529,
+      "source_index": 528,
+      "split": "valid",
+      "diagnosis": "dermal nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0013076488394290209
+    },
+    {
+      "case_num": 534,
+      "source_index": 533,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.12895247340202332
+    },
+    {
+      "case_num": 538,
+      "source_index": 537,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.025742080062627792
+    },
+    {
+      "case_num": 539,
+      "source_index": 538,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.3169173300266266
+    },
+    {
+      "case_num": 541,
+      "source_index": 540,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.1074819341301918
+    },
+    {
+      "case_num": 545,
+      "source_index": 544,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.11284810304641724
+    },
+    {
+      "case_num": 548,
+      "source_index": 547,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.44029700756073
+    },
+    {
+      "case_num": 552,
+      "source_index": 551,
+      "split": "valid",
+      "diagnosis": "dermatofibroma",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.12983784079551697
+    },
+    {
+      "case_num": 554,
+      "source_index": 553,
+      "split": "valid",
+      "diagnosis": "lentigo",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009328489191830158
+    },
+    {
+      "case_num": 555,
+      "source_index": 554,
+      "split": "valid",
+      "diagnosis": "lentigo",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.00035509635927155614
+    },
+    {
+      "case_num": 558,
+      "source_index": 557,
+      "split": "valid",
+      "diagnosis": "lentigo",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.002599801169708371
+    },
+    {
+      "case_num": 559,
+      "source_index": 558,
+      "split": "valid",
+      "diagnosis": "lentigo",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.012242947705090046
+    },
+    {
+      "case_num": 571,
+      "source_index": 570,
+      "split": "valid",
+      "diagnosis": "lentigo",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.3762369453907013
+    },
+    {
+      "case_num": 577,
+      "source_index": 576,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7501510977745056
+    },
+    {
+      "case_num": 587,
+      "source_index": 586,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.058412328362464905
+    },
+    {
+      "case_num": 594,
+      "source_index": 593,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.33684784173965454
+    },
+    {
+      "case_num": 598,
+      "source_index": 597,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.6989710330963135
+    },
+    {
+      "case_num": 601,
+      "source_index": 600,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.007493393495678902
+    },
+    {
+      "case_num": 602,
+      "source_index": 601,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8890857696533203
+    },
+    {
+      "case_num": 608,
+      "source_index": 607,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.043288540095090866
+    },
+    {
+      "case_num": 610,
+      "source_index": 609,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9053952097892761
+    },
+    {
+      "case_num": 613,
+      "source_index": 612,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.1308349072933197
+    },
+    {
+      "case_num": 614,
+      "source_index": 613,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.844402015209198
+    },
+    {
+      "case_num": 616,
+      "source_index": 615,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.4658361077308655
+    },
+    {
+      "case_num": 623,
+      "source_index": 622,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.6202595233917236
+    },
+    {
+      "case_num": 626,
+      "source_index": 625,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.07326065748929977
+    },
+    {
+      "case_num": 630,
+      "source_index": 629,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.0023024685215204954
+    },
+    {
+      "case_num": 632,
+      "source_index": 631,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.48274630308151245
+    },
+    {
+      "case_num": 638,
+      "source_index": 637,
+      "split": "valid",
+      "diagnosis": "melanoma (in situ)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.061347637325525284
+    },
+    {
+      "case_num": 647,
+      "source_index": 646,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.5604533553123474
+    },
+    {
+      "case_num": 654,
+      "source_index": 653,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.2489454746246338
+    },
+    {
+      "case_num": 655,
+      "source_index": 654,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.21209996938705444
+    },
+    {
+      "case_num": 659,
+      "source_index": 658,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9357834458351135
+    },
+    {
+      "case_num": 663,
+      "source_index": 662,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.702835738658905
+    },
+    {
+      "case_num": 665,
+      "source_index": 664,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.25185203552246094
+    },
+    {
+      "case_num": 667,
+      "source_index": 666,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8883307576179504
+    },
+    {
+      "case_num": 678,
+      "source_index": 677,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9409406185150146
+    },
+    {
+      "case_num": 682,
+      "source_index": 681,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7229952812194824
+    },
+    {
+      "case_num": 686,
+      "source_index": 685,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.0044158389791846275
+    },
+    {
+      "case_num": 687,
+      "source_index": 686,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.07573358714580536
+    },
+    {
+      "case_num": 690,
+      "source_index": 689,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.33243614435195923
+    },
+    {
+      "case_num": 692,
+      "source_index": 691,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.725526750087738
+    },
+    {
+      "case_num": 698,
+      "source_index": 697,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.5382558107376099
+    },
+    {
+      "case_num": 699,
+      "source_index": 698,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7504456043243408
+    },
+    {
+      "case_num": 701,
+      "source_index": 700,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7185402512550354
+    },
+    {
+      "case_num": 706,
+      "source_index": 705,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.26023441553115845
+    },
+    {
+      "case_num": 712,
+      "source_index": 711,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.46946683526039124
+    },
+    {
+      "case_num": 719,
+      "source_index": 718,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8673763275146484
+    },
+    {
+      "case_num": 723,
+      "source_index": 722,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8779593110084534
+    },
+    {
+      "case_num": 731,
+      "source_index": 730,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.31846851110458374
+    },
+    {
+      "case_num": 734,
+      "source_index": 733,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.6812124252319336
+    },
+    {
+      "case_num": 740,
+      "source_index": 739,
+      "split": "valid",
+      "diagnosis": "melanoma (less than 0.76 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8634500503540039
+    },
+    {
+      "case_num": 743,
+      "source_index": 742,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7339550852775574
+    },
+    {
+      "case_num": 750,
+      "source_index": 749,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.33186596632003784
+    },
+    {
+      "case_num": 751,
+      "source_index": 750,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.0480196475982666
+    },
+    {
+      "case_num": 754,
+      "source_index": 753,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.6085951924324036
+    },
+    {
+      "case_num": 765,
+      "source_index": 764,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.025450892746448517
+    },
+    {
+      "case_num": 768,
+      "source_index": 767,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.4399973154067993
+    },
+    {
+      "case_num": 770,
+      "source_index": 769,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8206969499588013
+    },
+    {
+      "case_num": 772,
+      "source_index": 771,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8889575600624084
+    },
+    {
+      "case_num": 774,
+      "source_index": 773,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9575744867324829
+    },
+    {
+      "case_num": 778,
+      "source_index": 777,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9254956245422363
+    },
+    {
+      "case_num": 779,
+      "source_index": 778,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.6067538261413574
+    },
+    {
+      "case_num": 783,
+      "source_index": 782,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9276031851768494
+    },
+    {
+      "case_num": 785,
+      "source_index": 784,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.5000767707824707
+    },
+    {
+      "case_num": 790,
+      "source_index": 789,
+      "split": "valid",
+      "diagnosis": "melanoma (0.76 to 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.8768343925476074
+    },
+    {
+      "case_num": 800,
+      "source_index": 799,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7891886234283447
+    },
+    {
+      "case_num": 803,
+      "source_index": 802,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.5961034893989563
+    },
+    {
+      "case_num": 805,
+      "source_index": 804,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9313299655914307
+    },
+    {
+      "case_num": 807,
+      "source_index": 806,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.9433267712593079
+    },
+    {
+      "case_num": 809,
+      "source_index": 808,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 1,
+      "y_prob": 0.7129467129707336
+    },
+    {
+      "case_num": 814,
+      "source_index": 813,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.016765331849455833
+    },
+    {
+      "case_num": 823,
+      "source_index": 822,
+      "split": "valid",
+      "diagnosis": "melanoma (more than 1.5 mm)",
+      "is_inconsistent": false,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.10733968019485474
+    },
+    {
+      "case_num": 824,
+      "source_index": 823,
+      "split": "valid",
+      "diagnosis": "melanoma metastasis",
+      "is_inconsistent": true,
+      "y_true": 1,
+      "y_pred": 0,
+      "y_prob": 0.3124399483203888
+    },
+    {
+      "case_num": 828,
+      "source_index": 827,
+      "split": "valid",
+      "diagnosis": "melanosis",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.35652294754981995
+    },
+    {
+      "case_num": 836,
+      "source_index": 835,
+      "split": "valid",
+      "diagnosis": "melanosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.08081180602312088
+    },
+    {
+      "case_num": 839,
+      "source_index": 838,
+      "split": "valid",
+      "diagnosis": "melanosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.009349426254630089
+    },
+    {
+      "case_num": 844,
+      "source_index": 843,
+      "split": "valid",
+      "diagnosis": "miscellaneous",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.863180935382843
+    },
+    {
+      "case_num": 848,
+      "source_index": 847,
+      "split": "valid",
+      "diagnosis": "miscellaneous",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0013631260953843594
+    },
+    {
+      "case_num": 851,
+      "source_index": 850,
+      "split": "valid",
+      "diagnosis": "miscellaneous",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.38967064023017883
+    },
+    {
+      "case_num": 857,
+      "source_index": 856,
+      "split": "valid",
+      "diagnosis": "recurrent nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.4383557438850403
+    },
+    {
+      "case_num": 860,
+      "source_index": 859,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.13560856878757477
+    },
+    {
+      "case_num": 875,
+      "source_index": 874,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.1402692198753357
+    },
+    {
+      "case_num": 876,
+      "source_index": 875,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.1829170286655426
+    },
+    {
+      "case_num": 877,
+      "source_index": 876,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.00023997749667614698
+    },
+    {
+      "case_num": 879,
+      "source_index": 878,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.2776883542537689
+    },
+    {
+      "case_num": 882,
+      "source_index": 881,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.023716161027550697
+    },
+    {
+      "case_num": 883,
+      "source_index": 882,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.8409677743911743
+    },
+    {
+      "case_num": 892,
+      "source_index": 891,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.4251161813735962
+    },
+    {
+      "case_num": 894,
+      "source_index": 893,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.8080560564994812
+    },
+    {
+      "case_num": 895,
+      "source_index": 894,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.3021271526813507
+    },
+    {
+      "case_num": 896,
+      "source_index": 895,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.5334291458129883
+    },
+    {
+      "case_num": 900,
+      "source_index": 899,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.4342246353626251
+    },
+    {
+      "case_num": 902,
+      "source_index": 901,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.017124593257904053
+    },
+    {
+      "case_num": 906,
+      "source_index": 905,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.09722273796796799
+    },
+    {
+      "case_num": 918,
+      "source_index": 917,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.4684608280658722
+    },
+    {
+      "case_num": 925,
+      "source_index": 924,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.09079854935407639
+    },
+    {
+      "case_num": 929,
+      "source_index": 928,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.05026450753211975
+    },
+    {
+      "case_num": 933,
+      "source_index": 932,
+      "split": "valid",
+      "diagnosis": "reed or spitz nevus",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.7545250058174133
+    },
+    {
+      "case_num": 939,
+      "source_index": 938,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.7219535708427429
+    },
+    {
+      "case_num": 941,
+      "source_index": 940,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.11995334178209305
+    },
+    {
+      "case_num": 950,
+      "source_index": 949,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.8225051164627075
+    },
+    {
+      "case_num": 955,
+      "source_index": 954,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.7259818315505981
+    },
+    {
+      "case_num": 958,
+      "source_index": 957,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.05841057002544403
+    },
+    {
+      "case_num": 961,
+      "source_index": 960,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.02356204390525818
+    },
+    {
+      "case_num": 966,
+      "source_index": 965,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.13238832354545593
+    },
+    {
+      "case_num": 967,
+      "source_index": 966,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.17577840387821198
+    },
+    {
+      "case_num": 969,
+      "source_index": 968,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 1,
+      "y_prob": 0.6519544720649719
+    },
+    {
+      "case_num": 976,
+      "source_index": 975,
+      "split": "valid",
+      "diagnosis": "seborrheic keratosis",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.30458420515060425
+    },
+    {
+      "case_num": 988,
+      "source_index": 987,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.00399445928633213
+    },
+    {
+      "case_num": 994,
+      "source_index": 993,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": true,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.22648483514785767
+    },
+    {
+      "case_num": 997,
+      "source_index": 996,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.06002940610051155
+    },
+    {
+      "case_num": 999,
+      "source_index": 998,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.002678877906873822
+    },
+    {
+      "case_num": 1001,
+      "source_index": 1000,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.11938394606113434
+    },
+    {
+      "case_num": 1005,
+      "source_index": 1004,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0004137815267313272
+    },
+    {
+      "case_num": 1006,
+      "source_index": 1005,
+      "split": "valid",
+      "diagnosis": "vascular lesion",
+      "is_inconsistent": false,
+      "y_true": 0,
+      "y_pred": 0,
+      "y_prob": 0.0009007744956761599
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 # Năng lượng thấp nghĩa là tương thích cao; mỗi nhóm concept là một biến categorical có K_g trạng thái.
 import itertools
 import math
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
 import torch.nn as nn
@@ -25,6 +25,8 @@ class CategoricalECBM(nn.Module):
         pretrained: bool = True,
         hidden_dim: int = 32,
         dropout: float = 0.2,
+        backbone: str = "efficientnet_b0",
+        in_features: Optional[int] = None,
     ):
         super().__init__()
         self.concept_names = list(concept_names)
@@ -32,10 +34,24 @@ class CategoricalECBM(nn.Module):
         self.num_classes = num_classes
         self.hidden_dim = hidden_dim
 
-        weights = models.EfficientNet_B0_Weights.DEFAULT if pretrained else None
-        backbone = models.efficientnet_b0(weights=weights)
-        in_features = backbone.classifier[1].in_features  # 1280 chiều
-        self.features = nn.Sequential(backbone.features, backbone.avgpool)
+        if backbone == "efficientnet_b0":
+            weights = models.EfficientNet_B0_Weights.DEFAULT if pretrained else None
+            network = models.efficientnet_b0(weights=weights)
+            in_features = network.classifier[1].in_features  # 1280 chiều
+            self.features = nn.Sequential(network.features, network.avgpool)
+        elif backbone == "resnet101":
+            # Backbone của mã gốc (networks/backbone.py): ResNet101 ImageNet V2, bỏ lớp fc, 2048 chiều.
+            weights = models.ResNet101_Weights.IMAGENET1K_V2 if pretrained else None
+            network = models.resnet101(weights=weights)
+            in_features = network.fc.in_features
+            self.features = nn.Sequential(*list(network.children())[:-1])
+        elif backbone == "none":
+            # Đầu vào là vector đặc trưng đã trích sẵn từ encoder đóng băng (vd. DermFM-Zero, 768 chiều).
+            if not in_features:
+                raise ValueError("backbone='none' requires in_features")
+            self.features = nn.Identity()
+        else:
+            raise ValueError(f"Unknown ECBM backbone: {backbone}")
         self.dropout = nn.Dropout(p=dropout)
 
         # Embedding nhãn và từng trạng thái concept, khởi tạo N(0, 1) như mã gốc.
@@ -123,21 +139,113 @@ def perturb_concepts(concepts: torch.Tensor, state_counts: Sequence[int], sample
 # trọng số lớp cho hai loss chẩn đoán và trọng số trạng thái cho từng nhóm concept, giống Soft/Hard CBM.
 def ecbm_training_loss(model: CategoricalECBM, images, concepts, labels, weights=(3.0, 1.0, 1.0),
                        perturbation=(0.2, 0.2), class_weights: Optional[torch.Tensor] = None,
-                       concept_state_weights: Optional[Sequence[torch.Tensor]] = None
+                       concept_state_weights: Optional[Sequence[torch.Tensor]] = None,
+                       concept_criteria: Optional[Sequence] = None
                        ) -> Tuple[torch.Tensor, Dict[str, float]]:
     features = model.extract_features(images)
     state_weights = concept_state_weights or [None] * len(model.state_counts)
     class_loss = F.cross_entropy(-model.class_energies(features), labels, weight=class_weights)
-    concept_loss = sum(F.cross_entropy(-energy, concepts[:, group], weight=state_weights[group])
-                       for group, energy in enumerate(model.concept_energies(features)))
+    if concept_criteria is not None:
+        # Loss concept tùy chọn (vd. hai tầng có/không -> loại của src.concept_loss) trên logits = -E_concept.
+        concept_loss = sum(criterion(-energy, concepts[:, group]) for group, (criterion, energy)
+                           in enumerate(zip(concept_criteria, model.concept_energies(features))))
+    else:
+        concept_loss = sum(F.cross_entropy(-energy, concepts[:, group], weight=state_weights[group])
+                           for group, energy in enumerate(model.concept_energies(features)))
     global_concepts = perturb_concepts(concepts, model.state_counts, *perturbation) if model.training else concepts
-    global_loss = F.cross_entropy(-model.global_class_energies(global_concepts), labels, weight=class_weights)
+    if getattr(model, "image_conditioned_global", False):
+        global_energies = model.global_class_energies(global_concepts, features)  # AGE-ECBM: E_global phụ thuộc ảnh
+    else:
+        global_energies = model.global_class_energies(global_concepts)
+    global_loss = F.cross_entropy(-global_energies, labels, weight=class_weights)
     w_class, w_concept, w_global = weights
     total = w_class * class_loss + w_concept * concept_loss + w_global * global_loss
     if not torch.isfinite(total):
         raise FloatingPointError("Non-finite ECBM training loss")
     return total, {"class": float(class_loss.detach()), "concept": float(concept_loss.detach()),
                    "global": float(global_loss.detach())}
+
+
+# Loss "train như suy luận" (joint likelihood): lấy đúng phân phối đồng thời mà exact inference dùng,
+# p(c, y | x) ∝ exp(−[w·E_class + w·Σ_g E_concept + w·E_global]) trên mọi profile, rồi tối ưu
+# −log p(y | x) (trọng số lớp) và trung bình theo nhóm −log p(c_g | x) (trọng số trạng thái) — đúng hai đầu ra được chấm.
+def ecbm_joint_loss(model: CategoricalECBM, features: torch.Tensor, concepts: torch.Tensor, labels: torch.Tensor,
+                    weights=(1.0, 1.0, 1.0), class_weights: Optional[torch.Tensor] = None,
+                    concept_state_weights: Optional[Sequence[torch.Tensor]] = None,
+                    concept_loss_weight: float = 1.0) -> Tuple[torch.Tensor, Dict[str, float]]:
+    if not math.isfinite(concept_loss_weight) or concept_loss_weight < 0:
+        raise ValueError("concept_loss_weight must be finite and nonnegative")
+    w_class, w_concept, w_global = weights
+    profiles = model.profiles
+    e_class = model.class_energies(features)
+    e_concepts = model.concept_energies(features)
+    if getattr(model, "image_conditioned_global", False):
+        e_global = model.global_profile_energies(features)
+    else:
+        e_global = model.global_class_energies(profiles)[None]
+    concept_sum = sum(energy[:, profiles[:, group]] for group, energy in enumerate(e_concepts))
+    log_joint = -(w_class * e_class[:, None, :] + w_concept * concept_sum[:, :, None] + w_global * e_global)
+    log_joint = log_joint - torch.logsumexp(log_joint.flatten(1), dim=1)[:, None, None]
+    log_class = torch.logsumexp(log_joint, dim=1)  # [B, C]
+    log_profile = torch.logsumexp(log_joint, dim=2)  # [B, P]
+    class_loss = F.nll_loss(log_class, labels, weight=class_weights)
+    state_weights = concept_state_weights or [None] * len(model.state_counts)
+    concept_losses = []
+    for group, count in enumerate(model.state_counts):
+        log_marginal = torch.stack([torch.logsumexp(log_profile[:, profiles[:, group] == state], dim=1)
+                                    for state in range(count)], dim=1)  # [B, K_g]
+        concept_losses.append(F.nll_loss(log_marginal, concepts[:, group], weight=state_weights[group]))
+    concept_loss = torch.stack(concept_losses).mean()
+    total = class_loss + concept_loss_weight * concept_loss
+    if not torch.isfinite(total):
+        raise FloatingPointError("Non-finite ECBM joint loss")
+    return total, {"joint_class": float(class_loss.detach()), "joint_concept": float(concept_loss.detach())}
+
+
+# Loss huấn luyện có can thiệp (giai đoạn 2): mỗi ca chọn ngẫu nhiên một tập concept S (mỗi concept vào S với xác suất
+# q ~ U(0, 1) riêng của ca), cố định S về nhãn thật, rồi tối ưu bằng suy luận chính xác có ràng buộc:
+#   L_int = −log p(y | x, c_S)   (trọng số lớp)      — chẩn đoán đúng sau khi bác sĩ sửa;
+#   L_lan = −log p(c_g | x, c_S) với g ∉ S (trọng số trạng thái) — sửa một concept kéo đúng các concept còn lại.
+# Profile bị loại được gán −1e4 (không dùng −inf) để gradient của logsumexp không ra NaN.
+def ecbm_intervention_loss(model: CategoricalECBM, features: torch.Tensor, concepts: torch.Tensor, labels: torch.Tensor,
+                           weights=(1.0, 1.0, 1.0), class_weights: Optional[torch.Tensor] = None,
+                           concept_state_weights: Optional[Sequence[torch.Tensor]] = None,
+                           clamp: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, Dict[str, float]]:
+    w_class, w_concept, w_global = weights
+    profiles = model.profiles
+    e_class = model.class_energies(features)
+    e_concepts = model.concept_energies(features)
+    if getattr(model, "image_conditioned_global", False):
+        e_global = model.global_profile_energies(features)
+    else:
+        e_global = model.global_class_energies(profiles)[None]
+    concept_sum = sum(energy[:, profiles[:, group]] for group, energy in enumerate(e_concepts))
+    log_joint = -(w_class * e_class[:, None, :] + w_concept * concept_sum[:, :, None] + w_global * e_global)
+    batch, groups = concepts.shape
+    if clamp is None:
+        clamp = torch.rand(batch, groups) < torch.rand(batch, 1)
+    clamp = clamp.to(features.device)
+    allowed = ((profiles[None] == concepts[:, None, :]) | ~clamp[:, None, :]).all(-1)  # [B, P]
+    log_joint = log_joint.masked_fill(~allowed[:, :, None], -1e4)
+    log_joint = log_joint - torch.logsumexp(log_joint.flatten(1), dim=1)[:, None, None]
+    int_loss = F.nll_loss(torch.logsumexp(log_joint, dim=1), labels, weight=class_weights)
+    log_profile = torch.logsumexp(log_joint, dim=2)
+    state_weights = concept_state_weights or [None] * len(model.state_counts)
+    numerator, denominator = 0.0, 0.0
+    for group, count in enumerate(model.state_counts):
+        log_marginal = torch.stack([torch.logsumexp(log_profile[:, profiles[:, group] == state], dim=1)
+                                    for state in range(count)], dim=1)
+        per_case = F.nll_loss(log_marginal, concepts[:, group], weight=state_weights[group], reduction="none")
+        case_weight = (state_weights[group][concepts[:, group]] if state_weights[group] is not None
+                       else torch.ones_like(per_case))
+        free = (~clamp[:, group]).float()
+        numerator = numerator + (per_case * free).sum()
+        denominator = denominator + (case_weight * free).sum()
+    spread_loss = numerator / denominator.clamp_min(1e-6) if torch.is_tensor(denominator) else torch.zeros((), device=features.device)
+    total = int_loss + spread_loss
+    if not torch.isfinite(total):
+        raise FloatingPointError("Non-finite ECBM intervention loss")
+    return total, {"int_class": float(int_loss.detach()), "int_spread": float(spread_loss.detach())}
 
 
 # Suy luận gradient (Algorithm 1): Adam trên logits concept/nhãn khởi tạo 0, không nhận nhãn hay concept thật.
@@ -176,6 +284,73 @@ def gradient_inference(model: CategoricalECBM, features: torch.Tensor, weights=(
             "concept_probabilities": [value.detach() for value in best_concepts], "energy": best_energy.detach()}
 
 
+# Suy luận gradient đúng như GradientInference.run_optim của mã gốc (xmed-lab/ECBM, commit d38c43a):
+# Adam trên logits concept/nhãn; mục tiêu là trung bình theo batch của λ_xy·E_class + λ_xc·ΣE_concept + λ_cy·E_global,
+# concept làm cứng (argmax) trước E_global. Dừng khi trung bình E_class của CẢ batch không giảm quá `delta`
+# trong `patience` bước liên tiếp (utils.EarlyStopping, delta=1); đọc kết quả ở bước cuối, không giữ bước tốt nhất.
+# Kết quả vì vậy phụ thuộc cách chia batch (mã gốc: 64 ca theo thứ tự tập dữ liệu).
+# Mã gốc không giới hạn số bước; max_steps chỉ để chặn vòng lặp vô hạn và được trả về để báo cáo.
+def official_gradient_inference(model: CategoricalECBM, features: torch.Tensor, weights=(1.0, 1.0, 0.01),
+                                lr: float = 0.1, patience: int = 10, delta: float = 1.0, max_steps: int = 10000,
+                                concept_logits: Optional[Sequence[torch.Tensor]] = None,
+                                class_logits: Optional[torch.Tensor] = None) -> Dict[str, Any]:
+    if model.training:
+        raise ValueError("Call model.eval() before official gradient inference (dropout must be off)")
+    features = features.detach()
+    count, device = len(features), features.device
+    concept_logits = [(torch.zeros(count, states, device=device) if concept_logits is None
+                       else concept_logits[group].detach().clone()).requires_grad_(True)
+                      for group, states in enumerate(model.state_counts)]
+    class_logits = (torch.zeros(count, model.num_classes, device=device) if class_logits is None
+                    else class_logits.detach().clone()).requires_grad_(True)
+    variables = concept_logits + [class_logits]
+    optimizer = torch.optim.Adam(variables, lr=lr)
+    best, stale, steps, stopped = None, 0, 0, False
+    with torch.no_grad():
+        class_hidden = model.class_projection(features)
+    with torch.enable_grad():
+        while steps < max_steps:
+            concepts = [logits.softmax(-1) for logits in concept_logits]
+            classes = class_logits.softmax(-1)
+            objective = model.relaxed_energy(features, concepts, classes, weights, hard_global=True).mean()
+            with torch.no_grad():
+                class_energy = model.class_output(_gate(class_hidden, classes @ model.class_embedding)).mean()
+            score = -float(class_energy)
+            if best is None:
+                best = score
+            elif score <= best + delta:
+                stale += 1
+                stopped = stale >= patience
+            else:
+                best, stale = score, 0
+            optimizer.zero_grad(set_to_none=True)
+            for variable, gradient in zip(variables, torch.autograd.grad(objective, variables, allow_unused=True)):
+                variable.grad = gradient
+            optimizer.step()
+            steps += 1
+            if stopped:
+                break
+    return {"class_probabilities": class_logits.detach().softmax(-1),
+            "concept_probabilities": [logits.detach().softmax(-1) for logits in concept_logits],
+            "class_logits": class_logits.detach(), "concept_logits": [logits.detach() for logits in concept_logits],
+            "steps": steps, "stopped_early": stopped}
+
+
+# Can thiệp như GradientInference.inference (nhánh group/individual) của mã gốc: lấy logits concept của vòng 1,
+# gán logits các nhóm được sửa thành (one-hot − 0.5)·10, đặt lại logits nhãn về 0, rồi tối ưu lại bằng Adam mới
+# với trọng số (0, 0, 3), tức chỉ còn E_global. Vì E_global nhận concept làm cứng nên các nhóm không được sửa
+# giữ nguyên dự đoán vòng 1, và chẩn đoán sau can thiệp do riêng E_global quyết định.
+# clamp: {chỉ số nhóm: LongTensor trạng thái thật [B]}.
+def official_intervention(model: CategoricalECBM, features: torch.Tensor, first_round: Dict[str, Any],
+                          clamp: Dict[int, torch.Tensor], weights=(0.0, 0.0, 3.0), **kwargs) -> Dict[str, Any]:
+    logits = [value.detach().clone() for value in first_round["concept_logits"]]
+    for group, states in clamp.items():
+        target = F.one_hot(states.to(logits[group].device).long(), model.state_counts[group]).to(logits[group].dtype)
+        logits[group] = (target - 0.5) * 10.0
+    return official_gradient_inference(model, features, weights, concept_logits=logits,
+                                       class_logits=torch.zeros_like(first_round["class_logits"]), **kwargs)
+
+
 # Exact enumeration: p(y, c | x) ∝ exp(−[w·E_class + w·Σ_g E_concept + w·E_global]) trên mọi profile rời rạc.
 # Trả về p(y | x) và xác suất biên từng nhóm concept; clamp (nhóm -> trạng thái [B]) giới hạn profile khi can thiệp.
 @torch.no_grad()
@@ -185,9 +360,12 @@ def exact_inference(model: CategoricalECBM, features: torch.Tensor, weights=(1.0
     profiles = model.profiles
     e_class = model.class_energies(features)
     e_concepts = model.concept_energies(features)
-    e_global = model.global_class_energies(profiles)  # [P, C], không phụ thuộc ảnh
+    if getattr(model, "image_conditioned_global", False):
+        e_global = model.global_profile_energies(features)  # [B, P, C], AGE-ECBM: phụ thuộc ảnh qua α(x)
+    else:
+        e_global = model.global_class_energies(profiles)[None]  # [1, P, C], không phụ thuộc ảnh
     concept_sum = sum(energy[:, profiles[:, group]] for group, energy in enumerate(e_concepts))  # [B, P]
-    log_joint = -(w_class * e_class[:, None, :] + w_concept * concept_sum[:, :, None] + w_global * e_global[None])
+    log_joint = -(w_class * e_class[:, None, :] + w_concept * concept_sum[:, :, None] + w_global * e_global)
     if clamp:
         allowed = torch.ones(len(features), len(profiles), dtype=torch.bool, device=features.device)
         for group, states in clamp.items():
@@ -200,3 +378,45 @@ def exact_inference(model: CategoricalECBM, features: torch.Tensor, weights=(1.0
         torch.zeros(len(features), count, device=features.device).index_add_(1, profiles[:, group], profile_probabilities)
         for group, count in enumerate(model.state_counts)]
     return {"class_probabilities": class_probabilities, "concept_probabilities": concept_probabilities}
+
+
+# ECBM có năng lượng ảnh–concept tính từ câu mô tả trạng thái (bước 3 của chuỗi model-centric).
+# Đầu vào là [đặc trưng chuẩn hóa | embedding ảnh gốc] ghép theo chiều cuối: phần đầu cho E_class như ECBM thường,
+# phần sau nằm cùng không gian với chữ của encoder ảnh–văn bản (vd. DermFM-Zero).
+# E_concept(x, c_g=k) = -s * cos(r + W r, t_{g,k}); W khởi tạo 0 (bắt đầu bằng phân loại zero-shot), t giữ cố định.
+class TextConceptECBM(CategoricalECBM):
+    def __init__(self, concept_names, concept_num_classes, text_embeddings: Sequence[torch.Tensor],
+                 in_features: int, learn_text: bool = False, **kwargs):
+        super().__init__(concept_names, concept_num_classes, backbone="none", in_features=in_features, **kwargs)
+        # learn_text=True: embedding câu mô tả chỉ là điểm khởi tạo của vector trạng thái, được học tiếp (plan_v2).
+        self.learn_text = bool(learn_text)
+        if len(text_embeddings) != len(self.state_counts):
+            raise ValueError("Need one text-embedding matrix per concept group")
+        for group, (texts, count) in enumerate(zip(text_embeddings, self.state_counts)):
+            texts = torch.as_tensor(texts, dtype=torch.float32)
+            if texts.shape[0] != count:
+                raise ValueError(f"Group {group}: {texts.shape[0]} descriptions for {count} states")
+            if self.learn_text:
+                setattr(self, f"text_{group}", nn.Parameter(F.normalize(texts, dim=-1).clone()))
+            else:
+                self.register_buffer(f"text_{group}", F.normalize(texts, dim=-1))
+        text_dim = int(text_embeddings[0].shape[-1])
+        self.in_features = int(in_features)
+        self.text_delta = nn.Linear(text_dim, text_dim, bias=False)
+        nn.init.zeros_(self.text_delta.weight)
+        self.logit_scale = nn.Parameter(torch.tensor(math.log(1 / 0.07)))
+
+    def class_energies(self, features: torch.Tensor) -> torch.Tensor:
+        return super().class_energies(features[:, :self.in_features])
+
+    def concept_energies(self, features: torch.Tensor) -> List[torch.Tensor]:
+        raw = features[:, self.in_features:]
+        z = F.normalize(raw + self.text_delta(raw), dim=-1)
+        scale = self.logit_scale.exp().clamp(max=100.0)
+        texts = [getattr(self, f"text_{group}") for group in range(len(self.state_counts))]
+        if self.learn_text:
+            texts = [F.normalize(t, dim=-1) for t in texts]
+        return [-scale * z @ t.T for t in texts]
+
+    def relaxed_energy(self, *args, **kwargs):
+        raise NotImplementedError("TextConceptECBM chỉ dùng suy luận chính xác")

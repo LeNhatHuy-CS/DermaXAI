@@ -10,6 +10,14 @@
 # Derm7pt được tải riêng; README của dữ liệu cấm phân phối lại ảnh.
 /Derm7pt/
 
+# MIMIC-CXR được tải riêng; ảnh jpg và tệp nén không đưa lên Git
+/data/mimic_cxr/files/
+/data/mimic_cxr/*.gz
+/data/mimic_cxr/*.part
+
+# Đặc trưng trích từ ảnh Derm7pt bằng encoder đóng băng: suy ra từ ảnh nên không phân phối
+/features/
+
 # Artifact và log của các lần chạy cục bộ
 /results/local/
 /results/logs/
@@ -40,3 +48,6 @@ env/
 # Tài liệu Word (đề cương, báo cáo) giữ cục bộ, không đưa lên Git
 *.docx
 ~$*.docx
+
+# Cache dự đoán validation của web demo (suy ra từ ảnh Derm7pt)
+/demo/cache/
