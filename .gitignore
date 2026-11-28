@@ -51,3 +51,6 @@ env/
 
 # Cache dự đoán validation của web demo (suy ra từ ảnh Derm7pt)
 /demo/cache/
+
+# Kết quả chạy cục bộ của runner Derm7pt 5 lớp (checkpoint, validation.json)
+/derm7pt_dx5/runs/
