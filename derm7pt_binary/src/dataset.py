@@ -351,8 +351,9 @@ def get_dataloaders(
 
 if __name__ == "__main__":
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.dirname(current_dir)
-    manifest_path = os.path.join(project_root, "data", "manifest.csv")
+    binary_root = os.path.dirname(current_dir)              # derm7pt_binary/
+    project_root = os.path.dirname(binary_root)             # gốc repo, chứa Derm7pt/ (ảnh)
+    manifest_path = os.path.join(binary_root, "data", "manifest.csv")
 
     bundle = get_dataloaders(
         manifest_path=manifest_path,

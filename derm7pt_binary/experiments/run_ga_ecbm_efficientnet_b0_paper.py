@@ -22,7 +22,7 @@ from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]          # derm7pt_binary/
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -44,7 +44,7 @@ from src.selection import DEFAULT_THRESHOLD_METRIC, select_threshold
 
 BACKBONE = "efficientnet_b0"
 DEFAULT_EPOCHS = 100
-OUTPUT_ROOT = PROJECT_ROOT / "results" / "derm7pt" / "ga_ecbm_efficientnet_b0_paper"
+OUTPUT_ROOT = PROJECT_ROOT / "results" / "ga_ecbm_efficientnet_b0_paper"
 GA_CODE = {"paper": "GA-ECBM (Le, Tran-Duong)", "repo": "https://github.com/LeNhatHuy219/GA-ECBM",
            "modules": "cub/ga_ecbm.py, cub/ga_litmodel.py; Derm7pt gate init from derm7pt notebook section 6"}
 

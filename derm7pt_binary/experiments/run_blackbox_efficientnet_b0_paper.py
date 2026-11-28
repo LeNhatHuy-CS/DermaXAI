@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]          # derm7pt_binary/
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -39,7 +39,7 @@ from src.selection import DEFAULT_THRESHOLD_METRIC, select_threshold
 
 AUTHOR_CODE = {**CBM_AUTHOR_CODE, "recipe": "README 4b. Standard, No Bottleneck (train_X_to_y)"}
 BACKBONE = "efficientnet_b0"
-OUTPUT_ROOT = PROJECT_ROOT / "results" / "derm7pt" / "blackbox_efficientnet_b0_paper"
+OUTPUT_ROOT = PROJECT_ROOT / "results" / "blackbox_efficientnet_b0_paper"
 LEARNING_RATE = 0.01
 WEIGHT_DECAY = 4e-4
 SCHEDULER_STEP = 20

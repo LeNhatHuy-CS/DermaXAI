@@ -29,7 +29,8 @@ from itertools import combinations
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]          # derm7pt_binary/
+REPO_ROOT = PROJECT_ROOT.parent                              # gốc repo, chứa Derm7pt/ (ảnh)
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -52,7 +53,7 @@ AUTHOR_CODE = {"repo": "https://github.com/yewsiang/ConceptBottleneck",
                "recipe": "README 3. Joint (Joint0.01Model); 3b with --use_sigmoid"}
 BACKBONE = "efficientnet_b0"
 MANIFEST = PROJECT_ROOT / "data" / "manifest.csv"
-OUTPUT_ROOT = PROJECT_ROOT / "results" / "derm7pt" / "cbm_efficientnet_b0_paper"
+OUTPUT_ROOT = PROJECT_ROOT / "results" / "cbm_efficientnet_b0_paper"
 DEFAULT_EPOCHS = 100
 BATCH_SIZE = 64
 IMAGE_SIZE = 299
@@ -139,8 +140,8 @@ def make_loaders(num_workers):
         normalize,
     ])
     valid_transform = transforms.Compose([transforms.CenterCrop(IMAGE_SIZE), transforms.ToTensor(), normalize])
-    train = Derm7ptDataset(str(MANIFEST), str(PROJECT_ROOT), split="train", transform=train_transform)
-    valid = Derm7ptDataset(str(MANIFEST), str(PROJECT_ROOT), split="valid", transform=valid_transform)
+    train = Derm7ptDataset(str(MANIFEST), str(REPO_ROOT), split="train", transform=train_transform)
+    valid = Derm7ptDataset(str(MANIFEST), str(REPO_ROOT), split="valid", transform=valid_transform)
     if (len(train), len(valid)) != (413, 203):
         raise ValueError("Expected 413 training and 203 validation cases in the Derm7pt manifest")
     # dataset.load_data without -resampling: shuffle + drop_last for training, fixed order for evaluation.

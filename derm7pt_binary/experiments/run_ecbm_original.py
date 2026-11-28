@@ -26,7 +26,8 @@ import time
 from itertools import combinations
 from typing import Any, Dict, List
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # derm7pt_binary/
+REPO_ROOT = os.path.dirname(PROJECT_ROOT)                                    # gốc repo, chứa Derm7pt/ (ảnh)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -242,7 +243,7 @@ def run(seed=DEFAULT_SEED, manifest_path=DEFAULT_MANIFEST, epochs=DEFAULT_EPOCHS
     schema = load_concept_schema(manifest_path)   # kích hoạt số trạng thái của schema (D4a: 19) cho cả tiến trình
 
     micro_batch = batch_size // accumulate
-    bundle = get_dataloaders(manifest_path=manifest_path, project_root=PROJECT_ROOT, batch_size=micro_batch,
+    bundle = get_dataloaders(manifest_path=manifest_path, project_root=REPO_ROOT, batch_size=micro_batch,
                              num_workers=num_workers, target_size=image_hw, augment_train=True,
                              augmentation_preset=AUGMENTATION_PRESET, include_test=False)
     train_loader, valid_loader = bundle["train"], bundle["valid"]

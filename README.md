@@ -8,10 +8,10 @@ Repo cũng có phần [Derm7pt 5 lớp (DX5)](#derm7pt-five-classes): bốn mô 
 
 | Mô hình | Công thức theo | Runner |
 |---|---|---|
-| Black-box | Koh et al. 2020, [yewsiang/ConceptBottleneck](https://github.com/yewsiang/ConceptBottleneck) `d6353f2`, README "4b. Standard, No Bottleneck" | `experiments/run_blackbox_efficientnet_b0_paper.py` |
-| CBM (Joint) | Koh et al. 2020, cùng repo, README "3. Joint" (λ = 0.01) | `experiments/run_cbm_efficientnet_b0_paper.py` |
-| ECBM | Xu et al. 2024, [xmed-lab/ECBM](https://github.com/xmed-lab/ECBM) `d38c43a` | `experiments/run_ecbm_efficientnet_b0_paper.py` |
-| GA-ECBM | [GA-ECBM](https://github.com/LeNhatHuy219/GA-ECBM), gắn vào công thức xmed-lab như bản CUB | `experiments/run_ga_ecbm_efficientnet_b0_paper.py` |
+| Black-box | Koh et al. 2020, [yewsiang/ConceptBottleneck](https://github.com/yewsiang/ConceptBottleneck) `d6353f2`, README "4b. Standard, No Bottleneck" | `derm7pt_binary/experiments/run_blackbox_efficientnet_b0_paper.py` |
+| CBM (Joint) | Koh et al. 2020, cùng repo, README "3. Joint" (λ = 0.01) | `derm7pt_binary/experiments/run_cbm_efficientnet_b0_paper.py` |
+| ECBM | Xu et al. 2024, [xmed-lab/ECBM](https://github.com/xmed-lab/ECBM) `d38c43a` | `derm7pt_binary/experiments/run_ecbm_efficientnet_b0_paper.py` |
+| GA-ECBM | [GA-ECBM](https://github.com/LeNhatHuy-CS/GA-ECBM), gắn vào công thức xmed-lab như bản CUB | `derm7pt_binary/experiments/run_ga_ecbm_efficientnet_b0_paper.py` |
 
 Phần docstring đầu mỗi runner ghi chi tiết những gì giữ nguyên theo code gốc và những gì phải điều chỉnh cho Derm7pt.
 Tóm tắt:
@@ -44,14 +44,22 @@ Can thiệp concept: sửa k trong 7 nhóm về nhãn thật, lấy trung bình 
 | GA-ECBM | **0.867** | **0.938** | **0.770** | **0.848** |
 
 Kết quả từng seed (chỉ số, đường can thiệp, lịch sử train, dự đoán từng ca) nằm trong
-`results/derm7pt/<mô hình>_efficientnet_b0_paper/seed<S>_e100_acc4/validation.json`; log train ở `logs/`.
+`derm7pt_binary/results/<mô hình>_efficientnet_b0_paper/seed<S>_e100_acc4/validation.json`; log train ở `logs/`.
 
 <a id="derm7pt-five-classes"></a>
 
 ## Derm7pt 5 lớp (DX5)
 
 Thư mục [`derm7pt_dx5/`](derm7pt_dx5) so sánh Black-box, Joint CBM, ECBM và GA-ECBM trên Derm7pt 5 lớp
-(BCC, NEV, MEL, MISC, SK) với sáu cấu hình backbone. Mỗi mô hình có một notebook Kaggle tự chứa và một runner chạy trên máy.
+(BCC, NEV, MEL, MISC, SK) với sáu cấu hình backbone. Code chạy trên máy là gói `dx5/` tách module (dữ liệu, backbone,
+mô hình, công thức train, chỉ số); mỗi mô hình còn có một notebook Kaggle tự chứa là bản đã chạy ra các số dưới đây.
+Train trên máy (mặc định CUDA, không có thì MPS, không có nữa thì CPU):
+
+```bash
+python derm7pt_dx5/train.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512
+bash derm7pt_dx5/scripts/train_all.sh          # đủ 6 cấu hình x 4 mô hình x 3 seed
+```
+
 Cách chuẩn bị dữ liệu, cấu hình, train, suy luận và can thiệp nằm trong [README của thư mục](derm7pt_dx5/README.md).
 
 **Macro F1 / ROC-AUC (macro one-vs-rest) trên validation** (203 ca; mean ± SD mẫu qua seed 42, 123, 2026). Mọi lượt
@@ -80,14 +88,15 @@ python -m pip install -r requirements.txt
 ```
 
 Tải Derm7pt từ [derm.cs.sfu.ca](http://derm.cs.sfu.ca/) và đặt `release_v0/` (gồm `images/` và `meta/`) vào `Derm7pt/`.
-`data/manifest.csv` dùng split chính thức (413 / 203 / 395 ca); melanoma là mọi chẩn đoán bắt đầu bằng "melanoma".
+`derm7pt_binary/data/manifest.csv` dùng split chính thức (413 / 203 / 395 ca); melanoma là mọi chẩn đoán bắt đầu bằng "melanoma".
 
 ```bash
 # Train và chấm validation một seed (--accumulate 4: chia batch 64 thành 4 lần 16 ảnh khi thiếu bộ nhớ GPU)
-python experiments/run_ga_ecbm_efficientnet_b0_paper.py --seed 42 --accumulate 4
+python derm7pt_binary/experiments/run_ga_ecbm_efficientnet_b0_paper.py --seed 42 --accumulate 4
 
-# Kiểm tra
-python -m unittest discover -s tests -t .
+# Kiểm tra (không cần GPU)
+python -m unittest discover -s derm7pt_binary/tests -t derm7pt_binary
+python -m unittest discover -s derm7pt_dx5/tests -t derm7pt_dx5
 ```
 
 Các runner không bao giờ đọc tập test. Mỗi lần chạy mất khoảng 30 phút một seed trên Apple M-series (MPS).
@@ -95,14 +104,18 @@ Các runner không bao giờ đọc tập test. Mỗi lần chạy mất khoản
 ## Cấu trúc thư mục
 
 ```text
-experiments/   4 runner và run_ecbm_original.py (hằng số và suy luận/can thiệp ECBM theo code gốc)
-src/           dữ liệu, mô hình ECBM và GA-ECBM, metric, chọn ngưỡng, tiện ích chạy
-tests/         kiểm tra loss, cộng dồn gradient, lịch learning rate, suy luận chính xác của GA-ECBM
-data/          manifest.csv và label_mapping.json (không chứa ảnh)
-derm7pt_dx5/   Derm7pt 5 lớp: 4 runner, notebook Kaggle, report.py (xem README trong thư mục)
-results/       kết quả validation của 4 mô hình và số tổng hợp DX5; checkpoint (*.pth) không đưa lên Git
-figures/       hình can thiệp concept của DX5
-Derm7pt/       dữ liệu gốc tải riêng, không đưa lên Git
+derm7pt_binary/    melanoma / không melanoma, EfficientNet-B0, 4 mô hình (bảng đầu README)
+  experiments/     4 runner và run_ecbm_original.py (hằng số và suy luận/can thiệp ECBM theo code gốc)
+  src/             dữ liệu, mô hình ECBM và GA-ECBM, metric, chọn ngưỡng, tiện ích chạy
+  tests/           kiểm tra loss, cộng dồn gradient, lịch learning rate, suy luận chính xác của GA-ECBM
+  data/            manifest.csv và label_mapping.json (không chứa ảnh)
+  results/         validation.json và log của 12 lượt; checkpoint (*.pth) không đưa lên Git
+derm7pt_dx5/       Derm7pt 5 lớp: gói dx5/ (data, backbones, models, trainers, metrics), train.py, evaluate.py,
+                   notebook Kaggle, report.py, tests/ (xem README trong thư mục)
+results/           số tổng hợp DX5 (derm7pt_dx5/validation_runs.json)
+figures/           hình can thiệp concept của DX5
+requirements.txt   môi trường cho derm7pt_binary/ (và hình của report.py)
+Derm7pt/           dữ liệu gốc tải riêng, đặt ở gốc repo, không đưa lên Git
 ```
 
 ## Giấy phép dữ liệu

@@ -16,7 +16,8 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]          # derm7pt_binary/
+REPO_ROOT = PROJECT_ROOT.parent                              # gốc repo, chứa Derm7pt/ (ảnh)
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -39,7 +40,7 @@ from src.ecbm import perturb_concepts
 
 BACKBONE = "efficientnet_b0"
 MANIFEST = PROJECT_ROOT / "data" / "manifest.csv"
-OUTPUT_ROOT = PROJECT_ROOT / "results" / "derm7pt" / "ecbm_efficientnet_b0_paper"
+OUTPUT_ROOT = PROJECT_ROOT / "results" / "ecbm_efficientnet_b0_paper"
 
 
 def make_loaders(num_workers):
@@ -57,8 +58,8 @@ def make_loaders(num_workers):
         transforms.ToTensor(),
         normalize,
     ])
-    train = Derm7ptDataset(str(MANIFEST), str(PROJECT_ROOT), split="train", transform=train_transform)
-    valid = Derm7ptDataset(str(MANIFEST), str(PROJECT_ROOT), split="valid", transform=valid_transform)
+    train = Derm7ptDataset(str(MANIFEST), str(REPO_ROOT), split="train", transform=train_transform)
+    valid = Derm7ptDataset(str(MANIFEST), str(REPO_ROOT), split="valid", transform=valid_transform)
     if (len(train), len(valid)) != (413, 203):
         raise ValueError("Expected 413 training and 203 validation cases in the Derm7pt manifest")
     labels = torch.as_tensor(train.df["diagnosis_binary"].to_numpy(), dtype=torch.long)

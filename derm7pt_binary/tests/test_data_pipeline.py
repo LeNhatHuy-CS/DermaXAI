@@ -1,7 +1,8 @@
 import os
 import sys
 
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # derm7pt_binary/
+REPO_ROOT = os.path.dirname(PROJECT_ROOT)                                    # gốc repo, chứa Derm7pt/ (ảnh)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -23,7 +24,7 @@ def run_pipeline_tests():
     # 2. Kiểm tra số lượng mẫu trong 3 tập train (413), valid (203), test (395)
     dataloaders_dict = get_dataloaders(
         manifest_path=manifest_path,
-        project_root=PROJECT_ROOT,
+        project_root=REPO_ROOT,
         batch_size=16,
         num_workers=0,
         target_size=224,

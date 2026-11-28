@@ -1,14 +1,17 @@
 # Weights giữ cục bộ; README và manifest checkpoint được lưu trong Git.
-/checkpoints/**
-!/checkpoints/**/
-!/checkpoints/**/*.md
-!/checkpoints/**/manifest.json
+/derm7pt_binary/checkpoints/**
+!/derm7pt_binary/checkpoints/**/
+!/derm7pt_binary/checkpoints/**/*.md
+!/derm7pt_binary/checkpoints/**/manifest.json
 *.pth
 *.pt
 *.joblib
 
 # Derm7pt được tải riêng; README của dữ liệu cấm phân phối lại ảnh.
 /Derm7pt/
+
+# PH2 được tải riêng (đăng ký tại trang ADDI); không phân phối lại ảnh.
+/PH2/
 
 # MIMIC-CXR được tải riêng; ảnh jpg và tệp nén không đưa lên Git
 /data/mimic_cxr/files/
@@ -19,8 +22,8 @@
 /features/
 
 # Artifact và log của các lần chạy cục bộ
-/results/local/
-/results/logs/
+/derm7pt_binary/results/local/
+/derm7pt_binary/results/logs/
 *.tmp
 
 # Python cache
@@ -54,3 +57,7 @@ env/
 
 # Kết quả chạy cục bộ của runner Derm7pt 5 lớp (checkpoint, validation.json)
 /derm7pt_dx5/runs/
+
+# Trọng số đã train (ISIC 2019) và kết quả vòng thử cũ chỉ giữ trên máy
+/weights/
+/archive/

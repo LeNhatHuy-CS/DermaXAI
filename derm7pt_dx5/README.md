@@ -13,8 +13,9 @@ python -m pip install -r derm7pt_dx5/requirements.txt
 ```
 
 The reported runs used NVIDIA Tesla T4 GPUs on Kaggle (PyTorch 2.11.0 and torchvision 0.26.0, CUDA 13.0).
-The local runners also accept `--device mps` and `--device cpu`. Downloading pretrained weights requires network access
-on the first run. Install the [root requirements](../requirements.txt) as well to regenerate the figure.
+Locally, `--device auto` (the default) uses CUDA when available, otherwise Apple MPS, otherwise the CPU; `--device
+cuda:1`, `mps` or `cpu` forces one. Downloading pretrained weights requires network access on the first run. Install
+the [root requirements](../requirements.txt) as well to regenerate the figure.
 
 ## Dataset preparation
 
@@ -64,47 +65,88 @@ model's own inference procedure. `author` is available to reproduce the model-sp
 accuracy for Black-box and CBM, final epoch for ECBM and GA-ECBM). The published aggregates here use `best_f1` for
 all four models and the default GA-ECBM objective.
 
+## Code structure
+
+The local code is a small package, [`dx5/`](dx5), with two command-line entry points. The Kaggle notebooks in
+[`notebooks/`](notebooks) are the standalone versions that produced the reported runs; they are kept unchanged.
+
+```text
+derm7pt_dx5/
+  train.py            train + validate one model for one configuration and several seeds
+  evaluate.py         re-score an existing checkpoint on validation (diagnosis, concepts, intervention)
+  report.py           tables and figure from results/derm7pt_dx5/validation_runs.json
+  scripts/train_all.sh  all 6 configurations x 4 models x 3 seeds
+  dx5/
+    schema.py         classes, concept groups and states, metadata hashes
+    config.py         RunConfig: options, result-group name, per-seed directory
+    runtime.py        device choice (cuda -> mps -> cpu), seeding, RNG preservation, saving
+    data.py           Derm7pt loading and checks, Dataset, transforms, DataLoaders
+    backbones.py      EfficientNet-B0/B3, ResNet-50, ViT-B/16, ISIC 2019 weights
+    metrics.py        diagnosis, concept and intervention metrics
+    models/           StandardModel, JointCBM, ECBM (+ gradient inference), GAECBM
+    trainers/         BaseTrainer -> KohTrainer (Black-box, CBM) and EnergyTrainer (ECBM, GA-ECBM)
+    summary.py        mean ± s.d. table over seeds
+  tests/              unit tests that need no data (python -m unittest discover -s derm7pt_dx5/tests -t derm7pt_dx5)
+```
+
+Each trainer keeps its authors' recipe: Black-box and Joint CBM follow `train.py` of Koh et al. (plain shuffling,
+epochs counted from 0), while ECBM and GA-ECBM follow xmed-lab/ECBM (inverse class-frequency sampling,
+`ReduceLROnPlateau` on the training loss). The package replaced four single-file runners that duplicated the notebook
+code and keeps the same computations in the same order, so result groups and file formats are unchanged. In a short
+check (EfficientNet-B0, seed 42, 2 epochs of 2 batches on CPU), Black-box, Joint CBM and GA-ECBM reproduced the
+old runners' validation reports and checkpoint weights exactly; ECBM was not checked.
+
 ## Run experiments
 
 ### 1. Training
 
-Run the local script for each model. This example trains all four with EfficientNet-B0 and the three default seeds:
+From the repository root, train one model on one configuration with the three default seeds:
 
 ```bash
-for model in blackbox cbm ecbm ga_ecbm; do
-    python "derm7pt_dx5/${model}.py" --data-root /path/to/Derm7pt \
-        --backbone efficientnet_b0 --init imagenet --image-size 299
-done
+python derm7pt_dx5/train.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512
 ```
+
+All six configurations for the four models:
+
+```bash
+bash derm7pt_dx5/scripts/train_all.sh                      # one device, chosen by --device auto
+DEVICES=cuda:0,cuda:1 bash derm7pt_dx5/scripts/train_all.sh # seeds split across two GPUs
+```
+
+With `--devices cuda:0,cuda:1`, `train.py` starts one process per GPU and splits the seeds between them; each process
+logs to `<results-dir>/logs/`. On a GPU with enough memory, `--accumulate 1` processes each batch of 64 at once;
+the default `--accumulate 8` (micro-batches of 8) matches the reported runs. With CUDA, data loading uses four workers
+and pinned memory by default (`--num-workers` changes it).
+
+Results go to `derm7pt_dx5/runs/derm7pt_dx5/<group>/seed<seed>_e100_acc8/` (`validation.json` and the selected
+checkpoint) by default; `--results-dir` picks another base. A run skips seeds that already have a validation report.
+`--epochs 2 --max-train-batches 2` gives a quick smoke test.
 
 For Kaggle, use the corresponding standalone notebook and set `BACKBONE`, `INIT`, and `IMAGE_SIZE` in the first code cell.
 Make sure `timm` is installed for ViT. The notebooks leave their results under `/kaggle/working/results/derm7pt_dx5/`.
 
-| Model | Local runner | Kaggle notebook |
+| Model | Trainer | Kaggle notebook |
 |---|---|---|
-| Black-box | [blackbox.py](blackbox.py) | [Notebook](notebooks/derm7pt_dx5_blackbox.ipynb) |
-| Joint CBM | [cbm.py](cbm.py) | [Notebook](notebooks/derm7pt_dx5_cbm.ipynb) |
-| ECBM | [ecbm.py](ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ecbm.ipynb) |
-| GA-ECBM | [ga_ecbm.py](ga_ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ga_ecbm.ipynb) |
-
-Local runners write `validation.json` and `best.pth` per seed to `derm7pt_dx5/runs/derm7pt_dx5/` by default. Use
-`--results-dir` to pick a different output base. A run skips seeds that already have a validation report.
+| Black-box | [trainers/blackbox.py](dx5/trainers/blackbox.py) | [Notebook](notebooks/derm7pt_dx5_blackbox.ipynb) |
+| Joint CBM | [trainers/cbm.py](dx5/trainers/cbm.py) | [Notebook](notebooks/derm7pt_dx5_cbm.ipynb) |
+| ECBM | [trainers/ecbm.py](dx5/trainers/ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ecbm.ipynb) |
+| GA-ECBM | [trainers/ga_ecbm.py](dx5/trainers/ga_ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ga_ecbm.ipynb) |
 
 ### 2. Inference and intervention
 
 Use the same backbone, initialization and resolution as the checkpoint:
 
 ```bash
-python derm7pt_dx5/ga_ecbm.py --data-root /path/to/Derm7pt \
-    --backbone efficientnet_b0 --init imagenet --image-size 299 --seeds 42 \
-    --evaluate-checkpoint /path/to/trained/best.pth
+python derm7pt_dx5/evaluate.py --model ga_ecbm \
+    --backbone efficientnet_b0 --init imagenet --image-size 299 \
+    --checkpoint /path/to/trained/best.pth
 ```
 
-The runner writes `evaluate_only.json`. For concept models, this scores the unintervened prediction and all 127
+The script writes `evaluate_only.json`. For concept models, this scores the unintervened prediction and all 127
 nonempty subsets of the seven concept groups. Each intervention supplies the annotated states of the chosen groups.
 Joint CBM replaces the associated logits with their reference quantiles. ECBM uses the official gradient-inference
 procedure adapted to categorical groups, including the concept-only second round. GA-ECBM conditions the closed-form
-posterior on the supplied states and scales image evidence with its gate.
+posterior on the supplied states and scales image evidence with its gate. Neither script reads the test split.
 
 ### 3. Rebuild tables and figure
 
