@@ -1,8 +1,4 @@
-# Weights giữ cục bộ; README và manifest checkpoint được lưu trong Git.
-/derm7pt_binary/checkpoints/**
-!/derm7pt_binary/checkpoints/**/
-!/derm7pt_binary/checkpoints/**/*.md
-!/derm7pt_binary/checkpoints/**/manifest.json
+# Trọng số đã train chỉ giữ trên máy
 *.pth
 *.pt
 *.joblib
@@ -21,9 +17,6 @@
 # Đặc trưng trích từ ảnh Derm7pt bằng encoder đóng băng: suy ra từ ảnh nên không phân phối
 /features/
 
-# Artifact và log của các lần chạy cục bộ
-/derm7pt_binary/results/local/
-/derm7pt_binary/results/logs/
 *.tmp
 
 # Python cache
@@ -59,6 +52,5 @@ env/
 # notebook Kaggle, có dự đoán từng ca kể cả tập test). Bảng tổng hợp công khai nằm ở results/derm7pt_dx5/.
 /derm7pt_dx5/runs/
 
-# Trọng số đã train (ISIC 2019) và kết quả vòng thử cũ chỉ giữ trên máy
+# Trọng số đã train (ISIC 2019) chỉ giữ trên máy
 /weights/
-/archive/

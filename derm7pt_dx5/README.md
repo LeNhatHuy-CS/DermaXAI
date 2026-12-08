@@ -14,8 +14,7 @@ python -m pip install -r derm7pt_dx5/requirements.txt
 
 The reported runs used NVIDIA Tesla T4 GPUs on Kaggle (PyTorch 2.11.0 and torchvision 0.26.0, CUDA 13.0).
 Locally, `--device auto` (the default) uses CUDA when available, otherwise Apple MPS, otherwise the CPU; `--device
-cuda:1`, `mps` or `cpu` forces one. Downloading pretrained weights requires network access on the first run. Install
-the [root requirements](../requirements.txt) as well to regenerate the figure.
+cuda:1`, `mps` or `cpu` forces one. Downloading pretrained weights requires network access on the first run.
 
 ## Dataset preparation
 
@@ -69,8 +68,8 @@ all four models and the default GA-ECBM objective.
 
 The local code is a small package, [`dx5/`](dx5), with two command-line entry points. The Kaggle notebooks in
 [`notebooks/`](notebooks) are the standalone versions that produced the reported runs; they are kept unchanged.
-Experiments that were tried and not kept (GA-ECBM variants, post-hoc analyses and their plans) are in
-[`archive/derm7pt_dx5_experiments_2026-12/`](../archive/derm7pt_dx5_experiments_2026-12) and are not part of this code.
+Experiments that were tried and not kept (GA-ECBM variants, post-hoc analyses and their plans) are not part of this
+code; they remain in the Git history at commit `2174ca3` (`archive/derm7pt_dx5_experiments_2026-12/`).
 
 ```text
 derm7pt_dx5/
