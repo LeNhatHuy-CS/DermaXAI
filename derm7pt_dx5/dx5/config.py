@@ -12,6 +12,7 @@ BACKBONES = ("efficientnet_b0", "efficientnet_b3", "resnet50", "vit_b16")
 INITS = ("imagenet", "isic")
 IMAGE_SIZES = (299, 512)
 CHECKPOINT_RULES = ("best_f1", "author")
+CONCEPT_TARGETS = ("clean", "perturbed")
 BATCH_SIZE = 64   # batch của mọi công thức gốc; --accumulate chia nó thành micro-batch khi thiếu bộ nhớ GPU
 
 
@@ -33,6 +34,10 @@ class RunConfig:
     max_train_batches: Optional[int] = None  # chỉ để chạy thử: số batch mỗi epoch
     stop_gradient: bool = False             # GA-ECBM, cải tiến #1 (KHÔNG ĐẠT): ba loss thêm không cập nhật backbone
     extra_loss_weight: float = 1.0          # GA-ECBM, cải tiến #2 (KHÔNG ĐẠT) khi 0.5: trọng số ba loss thêm
+    concept_targets: str = "clean"          # GA-ECBM: concept cho ba loss thêm; perturbed = như concept của mã gốc
+    disable_intervention_gate: bool = False  # GA-ECBM: giữ trọng số ảnh bằng 1 khi chấm can thiệp
+    corrections_only: bool = False         # GA-ECBM: chỉ cập nhật nhãn từ nhóm concept đổi so với k=0
+    no_gate: bool = False                  # Additive ECBM không cổng: w(k) = 1 khi train và khi chấm (PLAN_nogate_ebm.md)
 
     def __post_init__(self):
         self.seeds = tuple(int(seed) for seed in self.seeds)
@@ -46,9 +51,17 @@ class RunConfig:
              "Chỉ có checkpoint ISIC 2019 cho EfficientNet-B3"),
             (self.accumulate >= 1 and BATCH_SIZE % self.accumulate == 0, "accumulate phải chia hết 64"),
             (self.epochs >= 1, "epochs phải >= 1"),
-            (self.model == "ga_ecbm" or (not self.stop_gradient and self.extra_loss_weight == 1),
-             "stop_gradient / extra_loss_weight chỉ dùng cho ga_ecbm"),
-            (not (self.stop_gradient and self.extra_loss_weight != 1), "mỗi lượt chỉ bật một cải tiến của GA-ECBM"),
+            (self.concept_targets in CONCEPT_TARGETS, f"concept_targets phải là một trong {CONCEPT_TARGETS}"),
+            (self.model == "ga_ecbm" or (not self.stop_gradient and self.extra_loss_weight == 1
+                                         and self.concept_targets == "clean"),
+             "stop_gradient / extra_loss_weight / concept_targets chỉ dùng cho ga_ecbm"),
+            (self.model == "ga_ecbm" or not self.no_gate, "no_gate chỉ dùng cho ga_ecbm"),
+            (sum([self.stop_gradient, self.extra_loss_weight != 1, self.concept_targets != "clean", self.no_gate]) <= 1,
+             "mỗi lượt chỉ bật một thay đổi của GA-ECBM"),
+            (self.model == "ga_ecbm" or not (self.disable_intervention_gate or self.corrections_only),
+             "các tuỳ chọn cổng can thiệp chỉ dùng cho GA-ECBM"),
+            (not (self.disable_intervention_gate and self.corrections_only),
+             "chọn một chế độ chấm can thiệp GA-ECBM"),
         ]
         for ok, message in checks:
             if not ok:
@@ -61,6 +74,10 @@ class RunConfig:
             return "ga_ecbm_sg"
         if self.extra_loss_weight != 1:
             return f"ga_ecbm_w{self.extra_loss_weight:g}".replace(".", "")
+        if self.concept_targets == "perturbed":
+            return "ga_ecbm_pert"
+        if self.no_gate:
+            return "ga_ecbm_nogate"   # trùng tên nhóm của notebook Kaggle derm7pt_dx5_additive_nogate_ebm
         return self.model
 
     @property

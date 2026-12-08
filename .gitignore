@@ -61,3 +61,7 @@ env/
 # Trọng số đã train (ISIC 2019) và kết quả vòng thử cũ chỉ giữ trên máy
 /weights/
 /archive/
+
+# Kết quả thô của các notebook Kaggle: có dự đoán từng ca (kể cả tập test) và log; chỉ giữ cục bộ.
+# Bảng tổng hợp công khai nằm ở results/derm7pt_dx5/.
+/notebooks/results/

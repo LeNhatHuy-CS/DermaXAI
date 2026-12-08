@@ -131,6 +131,18 @@ Make sure `timm` is installed for ViT. The notebooks leave their results under `
 | Joint CBM | [trainers/cbm.py](dx5/trainers/cbm.py) | [Notebook](notebooks/derm7pt_dx5_cbm.ipynb) |
 | ECBM | [trainers/ecbm.py](dx5/trainers/ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ecbm.ipynb) |
 | GA-ECBM | [trainers/ga_ecbm.py](dx5/trainers/ga_ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ga_ecbm.ipynb) |
+| Additive ECBM, no gate | `--model ga_ecbm --no-gate` | [Notebook](notebooks/derm7pt_dx5_additive_nogate_ebm.ipynb) |
+
+`--no-gate` fixes the image weight to `w(k) = 1` in training and inference (group `ga_ecbm_nogate_*`). GA-ECBM runs
+also save `energies_val.pt` next to `validation.json`. The additive-table analysis reads these files. It compares the
+model's table with one fitted by an Explainable Boosting Machine on the training concepts, and also scores both tables
+without the image branch (an ACC-ECBM-style concept-only baseline):
+
+```bash
+pip install interpret-core==0.7.8 scipy
+python derm7pt_dx5/posthoc/additive_tables.py \
+    --run-group derm7pt_dx5/runs/derm7pt_dx5/ga_ecbm_nogate_efficientnet_b3_isic_512_bestf1_paper --seeds 42,123,2026,7,99
+```
 
 ### 2. Inference and intervention
 
@@ -142,11 +154,19 @@ python derm7pt_dx5/evaluate.py --model ga_ecbm \
     --checkpoint /path/to/trained/best.pth
 ```
 
-The script writes `evaluate_only.json`. For concept models, this scores the unintervened prediction and all 127
-nonempty subsets of the seven concept groups. Each intervention supplies the annotated states of the chosen groups.
-Joint CBM replaces the associated logits with their reference quantiles. ECBM uses the official gradient-inference
-procedure adapted to categorical groups, including the concept-only second round. GA-ECBM conditions the closed-form
-posterior on the supplied states and scales image evidence with its gate. Neither script reads the test split.
+For concept models, evaluation scores the unintervened prediction and all 127 nonempty subsets of the seven concept
+groups. Each intervention supplies the annotated states of the chosen groups. Joint CBM replaces the associated logits
+with their reference quantiles. ECBM uses the official gradient-inference procedure adapted to categorical groups,
+including the concept-only second round. Evaluation uses the validation split.
+
+For GA-ECBM, `evaluate.py` defaults to a binary evidence gate. A verified state enters the diagnosis update when it
+differs from the initial concept prediction. The image weight is `w = 1`, and the intervention budget counts all
+verified groups. `--corrections-only` selects this mode explicitly and writes `evaluate_corrections_only.json` by
+default. See the [validation comparison](posthoc/results/val_concept_evidence_gate.json).
+
+Use `--gate-off` for the full-update baseline with `w = 1` (`evaluate_gate_off.json`). Use `--legacy-image-gate` to
+reproduce the original intervention protocol, which uses all verified states and the checkpoint's `w(k)`
+(`evaluate_only.json`). This is the protocol used in the previously reported GA-ECBM results.
 
 ### 3. Rebuild tables and figure
 

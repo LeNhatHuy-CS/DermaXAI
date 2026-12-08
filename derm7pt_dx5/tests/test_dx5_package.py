@@ -198,5 +198,22 @@ class InterventionScoringTest(unittest.TestCase):
         self.assertEqual(result["harm_k1_3"], 0.0)
 
 
+class NoGateTest(unittest.TestCase):
+    # Additive ECBM không cổng (--no-gate): w(k) = 1 ở mọi k và tên nhóm kết quả trùng notebook Kaggle
+    def test_gate_is_one_and_run_group(self):
+        from dx5.config import RunConfig
+        from dx5.models.ga_ecbm import GAECBM
+        model = GAECBM(torch.nn.Identity(), 8, no_gate=True)
+        w = model.gate(torch.arange(8))
+        self.assertTrue(torch.equal(w, torch.ones(8)))            # không giảm theo k
+        self.assertFalse(w.requires_grad)                         # tham số cổng không nhận gradient
+        config = RunConfig(model="ga_ecbm", no_gate=True)
+        self.assertEqual(config.run_group, "ga_ecbm_nogate_efficientnet_b3_isic_512_bestf1_paper")
+        with self.assertRaises(ValueError):                       # chỉ dùng cho ga_ecbm
+            RunConfig(model="ecbm", no_gate=True)
+        with self.assertRaises(ValueError):                       # mỗi lượt chỉ một thay đổi
+            RunConfig(model="ga_ecbm", no_gate=True, stop_gradient=True)
+
+
 if __name__ == "__main__":
     unittest.main()

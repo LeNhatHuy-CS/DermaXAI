@@ -21,6 +21,9 @@ class EnergyTrainer(BaseTrainer):
     TRAIN_WEIGHTS = (3.0, 1.0, 1.0)          # λ_xy, λ_xc, λ_cy khi train
     PERTURBATION = (0.2, 0.2)                # tỉ lệ ca, tỉ lệ nhóm concept bị xáo trộn cho E_global (cy_augment)
 
+    def save_artifacts(self, run_dir):
+        """Lưu thêm file phụ cạnh validation.json sau khi chấm (mặc định: không có)."""
+
     def make_optimizer(self, model):
         optimizer = torch.optim.SGD(model.parameters(), lr=self.LEARNING_RATE, momentum=self.MOMENTUM,
                                     weight_decay=self.WEIGHT_DECAY)
@@ -95,4 +98,5 @@ class EnergyTrainer(BaseTrainer):
                   "checkpoint_path": str(checkpoint_path.resolve()), "checkpoint_sha256": sha256(checkpoint_path),
                   "test_evaluated": False, **evaluation}
         save_result(results_path, result)
+        self.save_artifacts(run_dir)
         self.report_seed(seed, (time.time() - started_run) / 60, evaluation)
