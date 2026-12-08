@@ -29,16 +29,6 @@ def add_run_arguments(parser):
                         help="auto (cuda nếu có, không thì mps, không nữa thì cpu) | cuda | cuda:1 | mps | cpu")
     parser.add_argument("--num-workers", type=int, default=None,
                         help="số tiến trình đọc ảnh; mặc định 4 với CUDA, 0 với MPS / CPU")
-    parser.add_argument("--stop-gradient", action="store_true",
-                        help="chỉ ga_ecbm, cải tiến #1 (đã KHÔNG ĐẠT): ba loss thêm không cập nhật backbone / E_class")
-    parser.add_argument("--extra-loss-weight", type=float, default=1.0,
-                        help="chỉ ga_ecbm, cải tiến #2 (đã KHÔNG ĐẠT) khi = 0.5: trọng số ba loss thêm; bản gốc = 1")
-    parser.add_argument("--concept-targets", default="clean", choices=("clean", "perturbed"),
-                        help="chỉ ga_ecbm: concept của ba loss thêm. perturbed: dùng đúng concept đã xáo trộn của loss "
-                             "nền, như mọi chỗ dùng concept trong mã gốc ECBM (bỏ bất đối xứng nhãn sạch)")
-    parser.add_argument("--no-gate", action="store_true",
-                        help="chỉ ga_ecbm: Additive ECBM không cổng, trọng số nhánh ảnh w(k) = 1 khi train và khi chấm "
-                             "(PLAN_nogate_ebm.md, ĐẠT 07/12)")
     return parser
 
 
@@ -48,9 +38,7 @@ def config_from_args(args, seeds=(42,), max_train_batches=None):
                      seeds=tuple(seeds), epochs=args.epochs, accumulate=args.accumulate,
                      checkpoint_rule=args.checkpoint_rule, data_root=args.data_root,
                      isic_weights=args.isic_weights, results_dir=args.results_dir, device=args.device,
-                     num_workers=args.num_workers, max_train_batches=max_train_batches,
-                     stop_gradient=args.stop_gradient, extra_loss_weight=args.extra_loss_weight,
-                     concept_targets=args.concept_targets, no_gate=getattr(args, "no_gate", False))
+                     num_workers=args.num_workers, max_train_batches=max_train_batches)
 
 
 def new_parser(description):

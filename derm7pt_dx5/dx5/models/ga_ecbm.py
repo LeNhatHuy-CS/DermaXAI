@@ -17,9 +17,8 @@ GATE_INIT = -1.5   # a_i khởi tạo như GA-ECBM trên Derm7pt trong paper: w(
 class GAECBM(EnergyHeads):
     """GA-ECBM. Tham số thêm so với EnergyHeads: theta (7 bảng [C, K_g]), label_bias [C], gate_steps a_1..a_7."""
 
-    def __init__(self, backbone, in_features, gate_init=GATE_INIT, no_gate=False, **kwargs):
+    def __init__(self, backbone, in_features, gate_init=GATE_INIT, **kwargs):
         super().__init__(backbone, in_features, **kwargs)
-        self.no_gate = no_gate   # True: Additive ECBM không cổng, w(k) = 1; gate_steps vẫn tạo để checkpoint cùng khoá
         hidden_dim = self.class_embedding.shape[1]
         # MLP E_global của ECBM không dùng trong GA-ECBM. Vẫn tạo rồi bỏ đi (không gán vào mô hình) để dãy số ngẫu nhiên
         # khi khởi tạo, và do đó kết quả, trùng với các run trước (lớp GA-ECBM cũ kế thừa ECBM rồi xoá MLP này).
@@ -36,9 +35,7 @@ class GAECBM(EnergyHeads):
         return -score
 
     def gate(self, verified):
-        """w(k), k = số nhóm đã xác minh (tensor chỉ số). w(0) = 1 và giảm dần theo k. Không cổng: w(k) = 1 mọi k."""
-        if self.no_gate:
-            return torch.ones(verified.shape, device=self.gate_steps.device)
+        """w(k), k = số nhóm đã xác minh (tensor chỉ số). w(0) = 1 và giảm dần theo k."""
         steps = torch.cumsum(F.softplus(self.gate_steps), 0)
         w = torch.exp(-torch.cat([steps.new_zeros(1), steps]))
         return w[verified]

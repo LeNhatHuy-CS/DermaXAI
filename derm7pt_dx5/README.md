@@ -69,6 +69,8 @@ all four models and the default GA-ECBM objective.
 
 The local code is a small package, [`dx5/`](dx5), with two command-line entry points. The Kaggle notebooks in
 [`notebooks/`](notebooks) are the standalone versions that produced the reported runs; they are kept unchanged.
+Experiments that were tried and not kept (GA-ECBM variants, post-hoc analyses and their plans) are in
+[`archive/derm7pt_dx5_experiments_2026-12/`](../archive/derm7pt_dx5_experiments_2026-12) and are not part of this code.
 
 ```text
 derm7pt_dx5/
@@ -76,6 +78,9 @@ derm7pt_dx5/
   evaluate.py         re-score an existing checkpoint on validation (diagnosis, concepts, intervention)
   report.py           tables and figure from results/derm7pt_dx5/validation_runs.json
   scripts/train_all.sh  all 6 configurations x 4 models x 3 seeds
+  notebooks/          standalone Kaggle notebooks: training of the 4 models, ISIC 2019 pretraining
+    test/             standalone Kaggle notebooks that score a trained checkpoint on the test split
+  runs/               local outputs, not in Git (checkpoints, validation.json; runs/kaggle/: raw Kaggle outputs)
   dx5/
     schema.py         classes, concept groups and states, metadata hashes
     config.py         RunConfig: options, result-group name, per-seed directory
@@ -131,18 +136,8 @@ Make sure `timm` is installed for ViT. The notebooks leave their results under `
 | Joint CBM | [trainers/cbm.py](dx5/trainers/cbm.py) | [Notebook](notebooks/derm7pt_dx5_cbm.ipynb) |
 | ECBM | [trainers/ecbm.py](dx5/trainers/ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ecbm.ipynb) |
 | GA-ECBM | [trainers/ga_ecbm.py](dx5/trainers/ga_ecbm.py) | [Notebook](notebooks/derm7pt_dx5_ga_ecbm.ipynb) |
-| Additive ECBM, no gate | `--model ga_ecbm --no-gate` | [Notebook](notebooks/derm7pt_dx5_additive_nogate_ebm.ipynb) |
 
-`--no-gate` fixes the image weight to `w(k) = 1` in training and inference (group `ga_ecbm_nogate_*`). GA-ECBM runs
-also save `energies_val.pt` next to `validation.json`. The additive-table analysis reads these files. It compares the
-model's table with one fitted by an Explainable Boosting Machine on the training concepts, and also scores both tables
-without the image branch (an ACC-ECBM-style concept-only baseline):
-
-```bash
-pip install interpret-core==0.7.8 scipy
-python derm7pt_dx5/posthoc/additive_tables.py \
-    --run-group derm7pt_dx5/runs/derm7pt_dx5/ga_ecbm_nogate_efficientnet_b3_isic_512_bestf1_paper --seeds 42,123,2026,7,99
-```
+The test split is scored only once per model, after training, with the notebooks in [`notebooks/test/`](notebooks/test).
 
 ### 2. Inference and intervention
 
@@ -159,14 +154,9 @@ groups. Each intervention supplies the annotated states of the chosen groups. Jo
 with their reference quantiles. ECBM uses the official gradient-inference procedure adapted to categorical groups,
 including the concept-only second round. Evaluation uses the validation split.
 
-For GA-ECBM, `evaluate.py` defaults to a binary evidence gate. A verified state enters the diagnosis update when it
-differs from the initial concept prediction. The image weight is `w = 1`, and the intervention budget counts all
-verified groups. `--corrections-only` selects this mode explicitly and writes `evaluate_corrections_only.json` by
-default. See the [validation comparison](posthoc/results/val_concept_evidence_gate.json).
-
-Use `--gate-off` for the full-update baseline with `w = 1` (`evaluate_gate_off.json`). Use `--legacy-image-gate` to
-reproduce the original intervention protocol, which uses all verified states and the checkpoint's `w(k)`
-(`evaluate_only.json`). This is the protocol used in the previously reported GA-ECBM results.
+GA-ECBM computes the exact posterior: verified groups take their annotated state, unverified groups are summed out,
+and the image branch is weighted by the checkpoint's learned gate `w(k)` for `k` verified groups. `evaluate.py` writes
+`evaluate.json` in `--results-dir` unless `--output` is given.
 
 ### 3. Rebuild tables and figure
 

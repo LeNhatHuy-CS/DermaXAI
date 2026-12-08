@@ -44,15 +44,15 @@ class RunConfigTest(unittest.TestCase):
         self.assertEqual(RunConfig("ga_ecbm", "efficientnet_b3", "isic", 512).run_group,
                          "ga_ecbm_efficientnet_b3_isic_512_bestf1_paper")
         self.assertEqual(RunConfig("blackbox", "resnet50", "imagenet", 299).run_group, "blackbox_resnet50_299r_bestf1_paper")
-        self.assertEqual(RunConfig("ga_ecbm", "resnet50", "imagenet", 299, checkpoint_rule="author",
-                                   extra_loss_weight=0.5).run_group, "ga_ecbm_w05_resnet50_299r_paper")
+        self.assertEqual(RunConfig("ga_ecbm", "resnet50", "imagenet", 299, checkpoint_rule="author").run_group,
+                         "ga_ecbm_resnet50_299r_paper")
         self.assertEqual(RunConfig("cbm", "efficientnet_b0", "imagenet", 299).run_dir(42).name, "seed42_e100_acc8")
 
     def test_invalid_settings_are_rejected(self):
         with self.assertRaises(ValueError):
             RunConfig("ecbm", "resnet50", "isic", 299)            # ISIC chỉ có cho EfficientNet-B3
         with self.assertRaises(ValueError):
-            RunConfig("ecbm", "efficientnet_b0", "imagenet", 299, stop_gradient=True)   # chỉ cho ga_ecbm
+            RunConfig("unknown_model")                                                  # chỉ 4 mô hình
         with self.assertRaises(ValueError):
             RunConfig("cbm", "efficientnet_b0", "imagenet", 299, accumulate=3)          # 64 không chia hết 3
 
@@ -196,23 +196,6 @@ class InterventionScoringTest(unittest.TestCase):
         self.assertEqual(result["accuracy_k1_3"], 1.0)
         self.assertEqual(result["help_k1_3"], 1.0)
         self.assertEqual(result["harm_k1_3"], 0.0)
-
-
-class NoGateTest(unittest.TestCase):
-    # Additive ECBM không cổng (--no-gate): w(k) = 1 ở mọi k và tên nhóm kết quả trùng notebook Kaggle
-    def test_gate_is_one_and_run_group(self):
-        from dx5.config import RunConfig
-        from dx5.models.ga_ecbm import GAECBM
-        model = GAECBM(torch.nn.Identity(), 8, no_gate=True)
-        w = model.gate(torch.arange(8))
-        self.assertTrue(torch.equal(w, torch.ones(8)))            # không giảm theo k
-        self.assertFalse(w.requires_grad)                         # tham số cổng không nhận gradient
-        config = RunConfig(model="ga_ecbm", no_gate=True)
-        self.assertEqual(config.run_group, "ga_ecbm_nogate_efficientnet_b3_isic_512_bestf1_paper")
-        with self.assertRaises(ValueError):                       # chỉ dùng cho ga_ecbm
-            RunConfig(model="ecbm", no_gate=True)
-        with self.assertRaises(ValueError):                       # mỗi lượt chỉ một thay đổi
-            RunConfig(model="ga_ecbm", no_gate=True, stop_gradient=True)
 
 
 if __name__ == "__main__":

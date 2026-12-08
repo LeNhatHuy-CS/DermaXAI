@@ -55,13 +55,10 @@ env/
 # Cache dự đoán validation của web demo (suy ra từ ảnh Derm7pt)
 /demo/cache/
 
-# Kết quả chạy cục bộ của runner Derm7pt 5 lớp (checkpoint, validation.json)
+# Kết quả thô Derm7pt 5 lớp, chỉ giữ trên máy: checkpoint, validation.json của train.py, và runs/kaggle/ (đầu ra
+# notebook Kaggle, có dự đoán từng ca kể cả tập test). Bảng tổng hợp công khai nằm ở results/derm7pt_dx5/.
 /derm7pt_dx5/runs/
 
 # Trọng số đã train (ISIC 2019) và kết quả vòng thử cũ chỉ giữ trên máy
 /weights/
 /archive/
-
-# Kết quả thô của các notebook Kaggle: có dự đoán từng ca (kể cả tập test) và log; chỉ giữ cục bộ.
-# Bảng tổng hợp công khai nằm ở results/derm7pt_dx5/.
-/notebooks/results/
