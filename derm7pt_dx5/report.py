@@ -1,4 +1,10 @@
-"""Export Derm7pt DX5 validation aggregates and regenerate publication tables."""
+"""Gom kết quả validation Derm7pt 5 lớp (6 cấu hình × 4 mô hình × 3 seed) và in lại bảng, hình can thiệp cho báo cáo.
+
+Dùng:
+  python derm7pt_dx5/report.py                                   # đọc results/derm7pt_dx5/validation_runs.json
+  python derm7pt_dx5/report.py --export-from derm7pt_dx5/runs/kaggle/derm7pt_dx5   # gom lại từ kết quả thô
+  python derm7pt_dx5/report.py --figure figures/derm7pt_dx5_intervention.png      # vẽ thêm hình can thiệp
+"""
 
 import argparse
 import json
@@ -6,6 +12,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 
+# cấu hình backbone · trọng số khởi tạo · cỡ ảnh -> tên hiển thị trong bảng và hình
 CONFIGS = {
     "efficientnet_b0_299r": "EfficientNet-B0 · ImageNet · 299",
     "efficientnet_b3_299r": "EfficientNet-B3 · ImageNet · 299",
@@ -16,10 +23,12 @@ CONFIGS = {
 }
 MODELS = {"blackbox": "Black-box", "cbm": "Joint CBM", "ecbm": "ECBM", "ga_ecbm": "GA-ECBM"}
 SEEDS = (42, 123, 2026)
+# file tổng hợp công khai (chỉ số theo seed, không có dự đoán từng ca)
 RUNS_PATH = Path(__file__).resolve().parents[1] / "results/derm7pt_dx5/validation_runs.json"
 
 
 def export_runs(raw_dir):
+    """Đọc validation.json của 72 lượt, kiểm đúng quy trình, giữ lại chỉ số và đường cong can thiệp."""
     runs = []
     for config in CONFIGS:
         for model in MODELS:
@@ -41,12 +50,12 @@ def export_runs(raw_dir):
                     or hp["max_train_batches"] is not None
                     or len(raw["history"]) != 100
                 ):
-                    raise ValueError(f"Unexpected run protocol in {path}")
+                    raise ValueError(f"Lượt chạy không đúng quy trình (model, seed, epoch, batch, quy tắc chọn checkpoint): {path}")
                 best_epoch = max(raw["history"], key=lambda row: row["validation"]["f1_macro"])
                 if raw["selected_epoch"] != best_epoch["epoch"]:
-                    raise ValueError(f"Selected epoch differs from the first Macro F1 maximum in {path}")
+                    raise ValueError(f"Epoch đã chọn khác epoch đầu tiên có Macro F1 cao nhất: {path}")
 
-                # Koh's runners count from epoch 0. Report all selected epochs from 1.
+                # Runner của Koh đếm epoch từ 0: cộng 1 để mọi mô hình đều đếm từ 1.
                 epoch = raw["selected_epoch"] + int(model in ("blackbox", "cbm"))
                 run = {
                     "configuration": config,
@@ -60,7 +69,7 @@ def export_runs(raw_dir):
                 }
                 if "validation_concept_metrics" in raw:
                     run["validation_concept_metrics"] = raw["validation_concept_metrics"]
-                    # Each row aggregates all subsets of a given size. Case-level outputs stay local.
+                    # Mỗi dòng của đường cong gộp mọi tập con cùng số nhóm k. Dự đoán từng ca chỉ giữ trên máy.
                     run["intervention_curve"] = raw["intervention"]["curve"]
                     run["intervention_procedure"] = raw["intervention"]["procedure"]
                 runs.append(run)
@@ -68,6 +77,7 @@ def export_runs(raw_dir):
 
 
 def group_runs(runs):
+    """Nhóm theo (cấu hình, mô hình), mỗi nhóm đúng 3 seed theo thứ tự SEEDS."""
     grouped = {}
     for config in CONFIGS:
         for model in MODELS:
@@ -76,18 +86,20 @@ def group_runs(runs):
                 key=lambda row: row["seed"],
             )
             if [row["seed"] for row in group] != list(SEEDS):
-                raise ValueError(f"Expected seeds {SEEDS} for {config} / {model}")
+                raise ValueError(f"Thiếu hoặc thừa seed (cần {SEEDS}) ở {config} / {model}")
             grouped[config, model] = group
     if len(runs) != len(grouped) * len(SEEDS):
-        raise ValueError("Expected exactly 72 validation runs")
+        raise ValueError("Cần đúng 72 lượt validation")
     return grouped
 
 
 def cell(values, scale=1):
+    """"mean ± SD" (SD mẫu) qua các seed, nhân scale (100 để ra phần trăm)."""
     return f"{scale * mean(values):.3f} ± {scale * stdev(values):.3f}"
 
 
 def prediction_table(grouped):
+    """Bảng chẩn đoán: Macro F1 / ROC-AUC của 4 mô hình ở từng cấu hình."""
     print("| Backbone · initialization · pixels | " + " | ".join(MODELS.values()) + " |")
     print("|---|---:|---:|---:|---:|")
     for config, title in CONFIGS.items():
@@ -99,6 +111,7 @@ def prediction_table(grouped):
 
 
 def intervention_table(grouped):
+    """Bảng can thiệp concept của CBM, ECBM, GA-ECBM: concept F1, acc / lợi / gây hại khi sửa 1–3 nhóm, acc khi sửa cả 7."""
     print("| Backbone · initialization · pixels | Model | Concept F1 | Acc. k=1–3 | Help k=1–3 (%) | Harm k=1–3 (%) | Acc. k=7 |")
     print("|---|---|---:|---:|---:|---:|---:|")
     for config, title in CONFIGS.items():
@@ -115,6 +128,7 @@ def intervention_table(grouped):
 
 
 def plot_interventions(grouped, output):
+    """Hình 2×3: accuracy theo số nhóm concept được sửa (k = 0..7), mỗi ô một cấu hình, dải mờ = ± SD."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -152,9 +166,9 @@ def plot_interventions(grouped, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs", type=Path, default=RUNS_PATH, help="Path of the aggregate JSON")
-    parser.add_argument("--export-from", type=Path, help="Directory containing raw DX5 run groups")
-    parser.add_argument("--figure", type=Path, help="Write the intervention figure to this path")
+    parser.add_argument("--runs", type=Path, default=RUNS_PATH, help="file JSON tổng hợp (đọc, hoặc ghi khi có --export-from)")
+    parser.add_argument("--export-from", type=Path, help="thư mục kết quả thô (mỗi nhóm <model>_<cấu hình>_bestf1_paper/)")
+    parser.add_argument("--figure", type=Path, help="ghi hình can thiệp concept ra file này")
     args = parser.parse_args()
 
     if args.export_from:
