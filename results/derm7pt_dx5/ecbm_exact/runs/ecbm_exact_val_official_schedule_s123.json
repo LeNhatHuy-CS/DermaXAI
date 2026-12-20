@@ -1,0 +1,219 @@
+{
+ "validation_metrics": {
+  "accuracy": 0.7783251231527094,
+  "balanced_accuracy": 0.7541686182669789,
+  "f1_macro": 0.7432380287605873,
+  "roc_auc": 0.9430878105413466,
+  "per_class": {
+   "BCC": {
+    "support": 7,
+    "predicted": 8,
+    "recall": 0.7142857142857143,
+    "precision": 0.625,
+    "f1": 0.6666666666666666,
+    "roc_auc_ovr": 0.9708454810495627
+   },
+   "NEV": {
+    "support": 100,
+    "predicted": 116,
+    "recall": 0.89,
+    "precision": 0.7672413793103449,
+    "f1": 0.8240740740740741,
+    "roc_auc_ovr": 0.9063106796116506
+   },
+   "MEL": {
+    "support": 61,
+    "predicted": 42,
+    "recall": 0.6065573770491803,
+    "precision": 0.8809523809523809,
+    "f1": 0.7184466019417476,
+    "roc_auc_ovr": 0.882821519279612
+   },
+   "MISC": {
+    "support": 25,
+    "predicted": 26,
+    "recall": 0.76,
+    "precision": 0.7307692307692307,
+    "f1": 0.7450980392156863,
+    "roc_auc_ovr": 0.9642696629213483
+   },
+   "SK": {
+    "support": 10,
+    "predicted": 11,
+    "recall": 0.8,
+    "precision": 0.7272727272727273,
+    "f1": 0.7619047619047619,
+    "roc_auc_ovr": 0.9911917098445596
+   }
+  },
+  "melanoma_vs_rest": {
+   "roc_auc": 0.882821519279612,
+   "sensitivity": 0.6065573770491803,
+   "specificity": 0.9647887323943662,
+   "f1": 0.7184466019417476
+  },
+  "confusion_matrix": {
+   "rows_true_cols_pred": [
+    "BCC",
+    "NEV",
+    "MEL",
+    "MISC",
+    "SK"
+   ],
+   "counts": [
+    [
+     5,
+     1,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     89,
+     5,
+     4,
+     2
+    ],
+    [
+     1,
+     21,
+     37,
+     2,
+     0
+    ],
+    [
+     2,
+     4,
+     0,
+     19,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1,
+     8
+    ]
+   ]
+  },
+  "total_samples": 203
+ },
+ "intervention": {
+  "procedure": "exact enumeration of the 8640 concept profiles, weights official_schedule",
+  "decision": "argmax over the five classes",
+  "help_harm": "share of all validation cases turned wrong->correct / correct->wrong relative to k = 0",
+  "curve": [
+   {
+    "m": 0,
+    "num_subsets": 1,
+    "accuracy": 0.7783251231527094,
+    "balanced_accuracy": 0.7541686182669789,
+    "f1_macro": 0.7432380287605873,
+    "roc_auc": 0.9430878105413466,
+    "melanoma_auc": 0.882821519279612,
+    "melanoma_sensitivity": 0.6065573770491803,
+    "help": 0.0,
+    "harm": 0.0
+   },
+   {
+    "m": 1,
+    "num_subsets": 7,
+    "accuracy": 0.13089373680506686,
+    "balanced_accuracy": 0.2497156239544998,
+    "f1_macro": 0.0759780293274283,
+    "roc_auc": 0.5730191976171223,
+    "melanoma_auc": 0.5611373156974635,
+    "melanoma_sensitivity": 0.3302107728337237,
+    "help": 0.04785362420830401,
+    "harm": 0.6952850105559465
+   },
+   {
+    "m": 2,
+    "num_subsets": 21,
+    "accuracy": 0.19188365001172883,
+    "balanced_accuracy": 0.27465149994424004,
+    "f1_macro": 0.11230005171982241,
+    "roc_auc": 0.6267503403945084,
+    "melanoma_auc": 0.6168293916504493,
+    "melanoma_sensitivity": 0.5433255269320844,
+    "help": 0.06873094065212292,
+    "harm": 0.6551724137931034
+   },
+   {
+    "m": 3,
+    "num_subsets": 35,
+    "accuracy": 0.223926812104152,
+    "balanced_accuracy": 0.2877042489126798,
+    "f1_macro": 0.13265959666105293,
+    "roc_auc": 0.6787143438749575,
+    "melanoma_auc": 0.6930929841343141,
+    "melanoma_sensitivity": 0.6519906323185012,
+    "help": 0.07628430682617875,
+    "harm": 0.630682617874736
+   },
+   {
+    "m": 4,
+    "num_subsets": 35,
+    "accuracy": 0.305981703026038,
+    "balanced_accuracy": 0.3353105386416862,
+    "f1_macro": 0.20060961320756723,
+    "roc_auc": 0.718707432112881,
+    "melanoma_auc": 0.753450209453442,
+    "melanoma_sensitivity": 0.7039812646370023,
+    "help": 0.0816326530612245,
+    "harm": 0.5539760731878958
+   },
+   {
+    "m": 5,
+    "num_subsets": 21,
+    "accuracy": 0.4091015716631481,
+    "balanced_accuracy": 0.4077218690754992,
+    "f1_macro": 0.2982338115816417,
+    "roc_auc": 0.7656075081356997,
+    "melanoma_auc": 0.8336109553495838,
+    "melanoma_sensitivity": 0.7283372365339579,
+    "help": 0.08515130190007036,
+    "harm": 0.4543748533896317
+   },
+   {
+    "m": 6,
+    "num_subsets": 7,
+    "accuracy": 0.4799437016185784,
+    "balanced_accuracy": 0.46809300769488127,
+    "f1_macro": 0.37553419748813827,
+    "roc_auc": 0.8036066396965243,
+    "melanoma_auc": 0.8894514628756144,
+    "melanoma_sensitivity": 0.7353629976580797,
+    "help": 0.08444757213230121,
+    "harm": 0.38282899366643214
+   },
+   {
+    "m": 7,
+    "num_subsets": 1,
+    "accuracy": 0.5615763546798029,
+    "balanced_accuracy": 0.5525339578454334,
+    "f1_macro": 0.4631976915248838,
+    "roc_auc": 0.8451768396618362,
+    "melanoma_auc": 0.9223620410990533,
+    "melanoma_sensitivity": 0.7540983606557377,
+    "help": 0.08374384236453201,
+    "harm": 0.30049261083743845
+   }
+  ],
+  "accuracy_k1_3": 0.18223473297364923,
+  "f1_macro_k1_3": 0.10697922590276787,
+  "roc_auc_k1_3": 0.6261612939621961,
+  "melanoma_auc_k1_3": 0.623686563827409,
+  "help_k1_3": 0.06428962389553522,
+  "harm_k1_3": 0.6603800140745953,
+  "accuracy_k7": 0.5615763546798029,
+  "f1_macro_k7": 0.4631976915248838,
+  "roc_auc_k7": 0.8451768396618362,
+  "melanoma_auc_k7": 0.9223620410990533,
+  "help_k7": 0.08374384236453201,
+  "harm_k7": 0.30049261083743845
+ },
+ "intervention_auc": 0.3445259877349955
+}
