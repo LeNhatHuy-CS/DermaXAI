@@ -1,10 +1,9 @@
-"""Gom kết quả validation Derm7pt 5 lớp (6 cấu hình × 4 mô hình × 3 seed) và in lại bảng, hình can thiệp cho báo cáo.
-
-Dùng:
-  python derm7pt_dx5/report.py                                   # đọc results/derm7pt_dx5/validation_runs.json
-  python derm7pt_dx5/report.py --export-from derm7pt_dx5/runs/kaggle/derm7pt_dx5   # gom lại từ kết quả thô
-  python derm7pt_dx5/report.py --figure figures/derm7pt_dx5_intervention.png      # vẽ thêm hình can thiệp
-"""
+# Gom kết quả validation Derm7pt 5 lớp (6 cấu hình × 4 mô hình × 3 seed) và in lại bảng, hình can thiệp cho báo cáo.
+#
+# Dùng:
+#   python derm7pt_dx5/report.py                                   # đọc results/derm7pt_dx5/validation_runs.json
+#   python derm7pt_dx5/report.py --export-from derm7pt_dx5/runs/kaggle/derm7pt_dx5   # gom lại từ kết quả thô
+#   python derm7pt_dx5/report.py --figure figures/derm7pt_dx5_intervention.png      # vẽ thêm hình can thiệp
 
 import argparse
 import json
@@ -28,7 +27,7 @@ RUNS_PATH = Path(__file__).resolve().parents[1] / "results/derm7pt_dx5/validatio
 
 
 def export_runs(raw_dir):
-    """Đọc validation.json của 72 lượt, kiểm đúng quy trình, giữ lại chỉ số và đường cong can thiệp."""
+    # Đọc validation.json của 72 lượt, kiểm đúng quy trình, giữ lại chỉ số và đường cong can thiệp.
     runs = []
     for config in CONFIGS:
         for model in MODELS:
@@ -77,7 +76,7 @@ def export_runs(raw_dir):
 
 
 def group_runs(runs):
-    """Nhóm theo (cấu hình, mô hình), mỗi nhóm đúng 3 seed theo thứ tự SEEDS."""
+    # Nhóm theo (cấu hình, mô hình), mỗi nhóm đúng 3 seed theo thứ tự SEEDS.
     grouped = {}
     for config in CONFIGS:
         for model in MODELS:
@@ -94,12 +93,12 @@ def group_runs(runs):
 
 
 def cell(values, scale=1):
-    """"mean ± SD" (SD mẫu) qua các seed, nhân scale (100 để ra phần trăm)."""
+    # "mean ± SD" (SD mẫu) qua các seed, nhân scale (100 để ra phần trăm).
     return f"{scale * mean(values):.3f} ± {scale * stdev(values):.3f}"
 
 
 def prediction_table(grouped):
-    """Bảng chẩn đoán: Macro F1 / ROC-AUC của 4 mô hình ở từng cấu hình."""
+    # Bảng chẩn đoán: Macro F1 / ROC-AUC của 4 mô hình ở từng cấu hình.
     print("| Backbone · initialization · pixels | " + " | ".join(MODELS.values()) + " |")
     print("|---|---:|---:|---:|---:|")
     for config, title in CONFIGS.items():
@@ -111,7 +110,7 @@ def prediction_table(grouped):
 
 
 def intervention_table(grouped):
-    """Bảng can thiệp concept của CBM, ECBM, GA-ECBM: concept F1, acc / lợi / gây hại khi sửa 1–3 nhóm, acc khi sửa cả 7."""
+    # Bảng can thiệp concept của CBM, ECBM, GA-ECBM: concept F1, acc / lợi / gây hại khi sửa 1–3 nhóm, acc khi sửa cả 7.
     print("| Backbone · initialization · pixels | Model | Concept F1 | Acc. k=1–3 | Help k=1–3 (%) | Harm k=1–3 (%) | Acc. k=7 |")
     print("|---|---|---:|---:|---:|---:|---:|")
     for config, title in CONFIGS.items():
@@ -128,7 +127,7 @@ def intervention_table(grouped):
 
 
 def plot_interventions(grouped, output):
-    """Hình 2×3: accuracy theo số nhóm concept được sửa (k = 0..7), mỗi ô một cấu hình, dải mờ = ± SD."""
+    # Hình 2×3: accuracy theo số nhóm concept được sửa (k = 0..7), mỗi ô một cấu hình, dải mờ = ± SD.
     import matplotlib
 
     matplotlib.use("Agg")
@@ -165,7 +164,7 @@ def plot_interventions(grouped, output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description="Gom kết quả validation Derm7pt 5 lớp (6 cấu hình × 4 mô hình × 3 seed) và in lại bảng, hình can thiệp cho báo cáo.")
     parser.add_argument("--runs", type=Path, default=RUNS_PATH, help="file JSON tổng hợp (đọc, hoặc ghi khi có --export-from)")
     parser.add_argument("--export-from", type=Path, help="thư mục kết quả thô (mỗi nhóm <model>_<cấu hình>_bestf1_paper/)")
     parser.add_argument("--figure", type=Path, help="ghi hình can thiệp concept ra file này")

@@ -1,8 +1,7 @@
-"""Công thức Joint CBM: yewsiang/ConceptBottleneck (commit d6353f2), README "3. Joint" (Joint0.01Model).
-
-Can thiệp như tti.py (mô hình joint): nhóm được sửa gán phân vị 95 (trạng thái đúng) / 5 (trạng thái khác) của logit
-thuộc tính trên tập được chấm, rồi chạy lại đầu chẩn đoán.
-"""
+# Công thức Joint CBM: yewsiang/ConceptBottleneck (commit d6353f2), README "3. Joint" (Joint0.01Model).
+#
+# Can thiệp như tti.py (mô hình joint): nhóm được sửa gán phân vị 95 (trạng thái đúng) / 5 (trạng thái khác) của logit
+# thuộc tính trên tập được chấm, rồi chạy lại đầu chẩn đoán.
 import numpy as np
 import torch
 
@@ -17,7 +16,7 @@ class CBMTrainer(KohTrainer):
     name = "cbm"
     train_loss_key = "total"
     LEARNING_RATE, MOMENTUM, WEIGHT_DECAY = 1e-3, 0.9, 4e-4
-    SCHEDULER_STEP, LR_DECAY = 1000, 0.1     # StepLR(step 1000): với 100 epoch lr không giảm
+    SCHEDULER_STEP, LR_DECAY = 1000, 0.1  # StepLR(step 1000): với 100 epoch lr không giảm
 
     def make_model(self, backbone):
         return JointCBM(backbone, self.feature_dim)
@@ -53,8 +52,8 @@ class CBMTrainer(KohTrainer):
         scheduler.step()
 
     def train_one_epoch(self, model, loader, optimizer, device):
-        """Một bước SGD cho mỗi batch 64; mọi số hạng loss là trung bình theo batch nên cộng dồn micro-batch cho đúng
-        gradient batch 64 (BatchNorm tính trên micro-batch)."""
+        # Một bước SGD cho mỗi batch 64; mọi số hạng loss là trung bình theo batch nên cộng dồn micro-batch cho đúng
+        # gradient batch 64 (BatchNorm tính trên micro-batch).
         cfg = self.config
         model.train()
         totals, seen, correct = {}, 0, 0
@@ -80,7 +79,7 @@ class CBMTrainer(KohTrainer):
 
     @torch.no_grad()
     def validate(self, model, loader, device):
-        """Lượt validation của train.py: cùng loss, chế độ eval; thêm Macro F1 / AUC chẩn đoán để chọn checkpoint."""
+        # Lượt validation của train.py: cùng loss, chế độ eval; thêm Macro F1 / AUC chẩn đoán để chọn checkpoint.
         model.eval()
         total, seen, correct = 0.0, 0, 0
         weights = self.attribute_weights.to(device)
@@ -101,7 +100,7 @@ class CBMTrainer(KohTrainer):
 
     @torch.no_grad()
     def predict_attributes(self, model, loader, device):
-        """Logit thuộc tính [N, 28], nhãn [N], concept thật [N, 7] (trên CPU)."""
+        # Logit thuộc tính [N, 28], nhãn [N], concept thật [N, 7] (trên CPU).
         model.eval()
         logits, labels, concepts = [], [], []
         for batch in loader:

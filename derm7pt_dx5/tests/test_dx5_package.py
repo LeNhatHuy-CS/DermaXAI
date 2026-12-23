@@ -1,8 +1,7 @@
-"""Kiểm tra gói dx5 không cần dữ liệu Derm7pt (chạy được trên mọi máy, kể cả không có GPU).
-
-Chạy từ gốc repo:
-    python -m unittest discover -s derm7pt_dx5/tests -t derm7pt_dx5
-"""
+# Kiểm tra gói dx5 không cần dữ liệu Derm7pt (chạy được trên mọi máy, kể cả không có GPU).
+#
+# Chạy từ gốc repo:
+#     python -m unittest discover -s derm7pt_dx5/tests -t derm7pt_dx5
 import itertools
 import math
 import unittest
@@ -23,7 +22,7 @@ from dx5.schema import STATE_COUNTS
 
 
 class DeviceOrderTest(unittest.TestCase):
-    """auto: CUDA nếu có, không có thì MPS, không có nữa thì CPU."""
+    # auto: CUDA nếu có, không có thì MPS, không có nữa thì CPU.
 
     def pick(self, cuda, mps):
         with mock.patch("torch.cuda.is_available", return_value=cuda), \
@@ -50,15 +49,15 @@ class RunConfigTest(unittest.TestCase):
 
     def test_invalid_settings_are_rejected(self):
         with self.assertRaises(ValueError):
-            RunConfig("ecbm", "resnet50", "isic", 299)            # ISIC chỉ có cho EfficientNet-B3
+            RunConfig("ecbm", "resnet50", "isic", 299)  # ISIC chỉ có cho EfficientNet-B3
         with self.assertRaises(ValueError):
-            RunConfig("unknown_model")                                                  # chỉ 4 mô hình
+            RunConfig("unknown_model")  # chỉ 4 mô hình
         with self.assertRaises(ValueError):
-            RunConfig("cbm", "efficientnet_b0", "imagenet", 299, accumulate=3)          # 64 không chia hết 3
+            RunConfig("cbm", "efficientnet_b0", "imagenet", 299, accumulate=3)  # 64 không chia hết 3
 
 
 class FlattenBackbone(nn.Module):
-    """Backbone giả: ảnh [B, 3, 4, 4] -> đặc trưng [B, 48] (đủ để kiểm hình dạng đầu ra)."""
+    # Backbone giả: ảnh [B, 3, 4, 4] -> đặc trưng [B, 48] (đủ để kiểm hình dạng đầu ra).
 
     def forward(self, images):
         return images.flatten(1)
@@ -105,7 +104,7 @@ class ModelShapeTest(unittest.TestCase):
 
 
 class GAPosteriorTest(unittest.TestCase):
-    """Posterior dạng đóng của GA-ECBM phải bằng cách cộng tay trên mọi profile concept."""
+    # Posterior dạng đóng của GA-ECBM phải bằng cách cộng tay trên mọi profile concept.
 
     def setUp(self):
         torch.manual_seed(0)
@@ -119,7 +118,7 @@ class GAPosteriorTest(unittest.TestCase):
         self.e_concepts = [torch.randn(4, k, dtype=torch.double) for k in self.counts]
 
     def brute_force(self, case, verified=(), values=None, weight=1.0):
-        """log p(y | x, c_S) bằng cách liệt kê mọi profile c phù hợp với các nhóm đã xác minh."""
+        # log p(y | x, c_S) bằng cách liệt kê mọi profile c phù hợp với các nhóm đã xác minh.
         scores = []
         for y in range(3):
             terms = []
@@ -161,8 +160,8 @@ class ConceptPerturbationTest(unittest.TestCase):
         concepts = torch.stack([torch.randint(0, k, (64,)) for k in STATE_COUNTS], 1)
         perturbed = perturb_concepts(concepts, STATE_COUNTS)
         changed = perturbed != concepts
-        self.assertEqual(int(changed.any(1).sum()), math.ceil(64 * 0.2))           # 13 ca
-        self.assertEqual(int(changed.any(0).sum()), math.ceil(7 * 0.2))            # 2 nhóm
+        self.assertEqual(int(changed.any(1).sum()), math.ceil(64 * 0.2))  # 13 ca
+        self.assertEqual(int(changed.any(0).sum()), math.ceil(7 * 0.2))  # 2 nhóm
         for g, k in enumerate(STATE_COUNTS):
             self.assertTrue(bool(((perturbed[:, g] >= 0) & (perturbed[:, g] < k)).all()))
 
@@ -177,19 +176,19 @@ class CBMHelpersTest(unittest.TestCase):
 
     def test_imbalance_weights(self):
         concepts = torch.zeros(4, 7, dtype=torch.long)
-        concepts[0, 0] = 1                                    # trạng thái 1 của nhóm 0 có 1/4 ca dương
+        concepts[0, 0] = 1  # trạng thái 1 của nhóm 0 có 1/4 ca dương
         weights = imbalance_weights(concepts)
         self.assertAlmostEqual(float(weights[1]), 4 / 1 - 1)
         self.assertAlmostEqual(float(weights[0]), 4 / 3 - 1)
-        self.assertEqual(float(weights[2]), 0.0)              # không có ca dương -> 0
+        self.assertEqual(float(weights[2]), 0.0)  # không có ca dương -> 0
 
 
 class InterventionScoringTest(unittest.TestCase):
     def test_all_subsets_and_perfect_intervention(self):
         labels = np.array([0, 1, 2, 3, 4, 0, 1, 2])
         base = np.full((8, 5), 0.2)
-        base[np.arange(8), (labels + 1) % 5] = 0.6            # chưa can thiệp: sai hết
-        perfect = np.eye(5)[labels]                           # sửa bất kỳ nhóm nào: đúng hết
+        base[np.arange(8), (labels + 1) % 5] = 0.6  # chưa can thiệp: sai hết
+        perfect = np.eye(5)[labels]  # sửa bất kỳ nhóm nào: đúng hết
         result = score_interventions(labels, base, lambda subset: perfect, "test")
         self.assertEqual(len(result["subsets"]), 128)
         self.assertEqual(result["curve"][0]["accuracy"], 0.0)

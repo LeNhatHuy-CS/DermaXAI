@@ -1,9 +1,8 @@
-"""Vòng train theo mã gốc xmed-lab/ECBM (LitModel + ReduceLROnPlateau): dùng cho ECBM và GA-ECBM.
-
-Epoch đếm từ 1. Mỗi epoch: train một lượt, giảm lr theo loss train (patience 10), ghi loss validation (chỉ để theo
-dõi), chấm chẩn đoán validation bằng đúng suy luận của mô hình để chọn checkpoint theo Macro F1 (best_f1), hoặc giữ
-epoch cuối (author, như mã gốc).
-"""
+# Vòng train theo mã gốc xmed-lab/ECBM (LitModel + ReduceLROnPlateau): dùng cho ECBM và GA-ECBM.
+#
+# Epoch đếm từ 1. Mỗi epoch: train một lượt, giảm lr theo loss train (patience 10), ghi loss validation (chỉ để theo
+# dõi), chấm chẩn đoán validation bằng đúng suy luận của mô hình để chọn checkpoint theo Macro F1 (best_f1), hoặc giữ
+# epoch cuối (author, như mã gốc).
 import time
 
 import torch
@@ -13,13 +12,13 @@ from .base import BaseTrainer
 
 
 class EnergyTrainer(BaseTrainer):
-    """Lớp con định nghĩa: make_model, train_one_epoch, validation_loss, selection_metrics, evaluate, recipe."""
+    # Lớp con định nghĩa: make_model, train_one_epoch, validation_loss, selection_metrics, evaluate, recipe.
 
-    sampler = "balanced"                     # data/cub.py của tác giả ECBM: lấy mẫu theo nghịch đảo tần suất lớp
+    sampler = "balanced"  # data/cub.py của tác giả ECBM: lấy mẫu theo nghịch đảo tần suất lớp
     # Siêu tham số của mã gốc xmed-lab/ECBM (commit d38c43a, configs/cub.json)
     LEARNING_RATE, MOMENTUM, WEIGHT_DECAY = 0.01, 0.9, 4e-5
-    TRAIN_WEIGHTS = (3.0, 1.0, 1.0)          # λ_xy, λ_xc, λ_cy khi train
-    PERTURBATION = (0.2, 0.2)                # tỉ lệ ca, tỉ lệ nhóm concept bị xáo trộn cho E_global (cy_augment)
+    TRAIN_WEIGHTS = (3.0, 1.0, 1.0)  # λ_xy, λ_xc, λ_cy khi train
+    PERTURBATION = (0.2, 0.2)  # tỉ lệ ca, tỉ lệ nhóm concept bị xáo trộn cho E_global (cy_augment)
 
     def make_optimizer(self, model):
         optimizer = torch.optim.SGD(model.parameters(), lr=self.LEARNING_RATE, momentum=self.MOMENTUM,
@@ -28,18 +27,18 @@ class EnergyTrainer(BaseTrainer):
         return optimizer, scheduler
 
     def train_one_epoch(self, model, loader, optimizer, device):
-        """Trả về dict loss trung bình, có khoá "total"."""
+        # Trả về dict loss trung bình, có khoá "total".
         raise NotImplementedError
 
     def validation_loss(self, model, loader, device):
         raise NotImplementedError
 
     def selection_metrics(self, model, loader, device):
-        """Chẩn đoán validation ở epoch hiện tại (f1_macro, roc_auc, accuracy), không làm lệch RNG của lượt train."""
+        # Chẩn đoán validation ở epoch hiện tại (f1_macro, roc_auc, accuracy), không làm lệch RNG của lượt train.
         raise NotImplementedError
 
     def epoch_extras(self, model, device):
-        """Trường thêm vào lịch sử từng epoch (GA-ECBM: w(7))."""
+        # Trường thêm vào lịch sử từng epoch (GA-ECBM: w(7)).
         return {}
 
     def run_seed(self, seed):
@@ -65,7 +64,7 @@ class EnergyTrainer(BaseTrainer):
             started = time.monotonic()
             lr = optimizer.param_groups[0]["lr"]
             losses = self.train_one_epoch(model, train_loader, optimizer, device)
-            scheduler.step(losses["total"])                     # giảm lr theo loss train, như mã gốc
+            scheduler.step(losses["total"])  # giảm lr theo loss train, như mã gốc
             val_loss = self.validation_loss(model, valid_loader, device)
             val_stats = self.selection_metrics(model, valid_loader, device)
             improved = best_f1 < val_stats["f1_macro"]

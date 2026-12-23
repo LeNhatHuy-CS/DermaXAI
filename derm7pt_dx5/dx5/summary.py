@@ -1,4 +1,4 @@
-"""Bảng tóm tắt validation (mean ± SD mẫu qua các seed) của một nhóm kết quả."""
+# Bảng tóm tắt validation (mean ± SD mẫu qua các seed) của một nhóm kết quả.
 import json
 
 import numpy as np
@@ -18,7 +18,7 @@ CONCEPT_ROWS = [("Concept accuracy", lambda r: r["validation_concept_metrics"]["
 
 
 def mean_sd(values):
-    """"mean ± SD" (SD mẫu, ddof = 1); "-" nếu không có giá trị."""
+    # "mean ± SD" (SD mẫu, ddof = 1); "-" nếu không có giá trị.
     values = [v for v in values if v is not None]
     if not values:
         return "-"
@@ -26,7 +26,7 @@ def mean_sd(values):
 
 
 def print_summary(config, has_concepts):
-    """In bảng tóm tắt từ các validation.json đã có của config.seeds."""
+    # In bảng tóm tắt từ các validation.json đã có của config.seeds.
     runs = {seed: json.loads((config.run_dir(seed) / "validation.json").read_text())
             for seed in config.seeds if (config.run_dir(seed) / "validation.json").exists()}
     print(config.run_group, "| validation 203 ảnh | seed:", list(runs))

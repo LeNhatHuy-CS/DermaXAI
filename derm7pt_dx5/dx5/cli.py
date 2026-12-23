@@ -1,14 +1,14 @@
-"""Tham số dòng lệnh dùng chung cho train.py và evaluate.py."""
+# Tham số dòng lệnh dùng chung cho train.py và evaluate.py.
 import argparse
 from pathlib import Path
 
 from .config import BACKBONES, CHECKPOINT_RULES, IMAGE_SIZES, INITS, MODELS, RunConfig
 
-REPO = Path(__file__).resolve().parents[2]      # gốc repo DermaXAI (derm7pt_dx5/dx5/cli.py -> ../../)
+REPO = Path(__file__).resolve().parents[2]  # gốc repo DermaXAI (derm7pt_dx5/dx5/cli.py -> ../../)
 
 
 def add_run_arguments(parser):
-    """Các tuỳ chọn mô tả một lượt chạy (mô hình, backbone, dữ liệu, thiết bị)."""
+    # Các tuỳ chọn mô tả một lượt chạy (mô hình, backbone, dữ liệu, thiết bị).
     parser.add_argument("--model", required=True, choices=MODELS)
     parser.add_argument("--backbone", default="efficientnet_b3", choices=BACKBONES)
     parser.add_argument("--init", default="isic", choices=INITS,
@@ -33,7 +33,7 @@ def add_run_arguments(parser):
 
 
 def config_from_args(args, seeds=(42,), max_train_batches=None):
-    """RunConfig từ kết quả argparse."""
+    # RunConfig từ kết quả argparse.
     return RunConfig(model=args.model, backbone=args.backbone, init=args.init, image_size=args.image_size,
                      seeds=tuple(seeds), epochs=args.epochs, accumulate=args.accumulate,
                      checkpoint_rule=args.checkpoint_rule, data_root=args.data_root,

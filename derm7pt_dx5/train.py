@@ -1,16 +1,15 @@
 #!/usr/bin/env python
-"""Train và chấm validation một mô hình Derm7pt 5 lớp trên máy (mặc định CUDA; không có thì MPS; không nữa thì CPU).
-
-Ví dụ (chạy từ gốc repo):
-    python derm7pt_dx5/train.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512
-    python derm7pt_dx5/train.py --model ecbm --backbone resnet50 --init imagenet --image-size 299
-    python derm7pt_dx5/train.py --model cbm --backbone efficientnet_b0 --init imagenet --image-size 299 \\
-        --devices cuda:0,cuda:1        # chia các seed cho hai GPU, mỗi GPU một tiến trình
-
-Kết quả: <--results-dir>/derm7pt_dx5/<nhóm>/seed<seed>_e<epochs>_acc<k>/validation.json và checkpoint được chọn
-(best.pth; last.pth nếu --checkpoint-rule author với ECBM / GA-ECBM). Seed đã có validation.json thì bỏ qua.
-Chỉ dùng validation (203 ảnh); tập test không được đọc.
-"""
+# Train và chấm validation một mô hình Derm7pt 5 lớp trên máy (mặc định CUDA; không có thì MPS; không nữa thì CPU).
+#
+# Ví dụ (chạy từ gốc repo):
+#     python derm7pt_dx5/train.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512
+#     python derm7pt_dx5/train.py --model ecbm --backbone resnet50 --init imagenet --image-size 299
+#     python derm7pt_dx5/train.py --model cbm --backbone efficientnet_b0 --init imagenet --image-size 299 \
+#         --devices cuda:0,cuda:1        # chia các seed cho hai GPU, mỗi GPU một tiến trình
+#
+# Kết quả: <--results-dir>/derm7pt_dx5/<nhóm>/seed<seed>_e<epochs>_acc<k>/validation.json và checkpoint được chọn
+# (best.pth; last.pth nếu --checkpoint-rule author với ECBM / GA-ECBM). Seed đã có validation.json thì bỏ qua.
+# Chỉ dùng validation (203 ảnh); tập test không được đọc.
 import subprocess
 import sys
 import time
@@ -21,7 +20,7 @@ from dx5.cli import add_run_arguments, config_from_args, new_parser
 
 
 def parse_args(argv=None):
-    parser = add_run_arguments(new_parser(__doc__.splitlines()[0]))
+    parser = add_run_arguments(new_parser("Train và chấm validation một mô hình Derm7pt 5 lớp trên máy (mặc định CUDA; không có thì MPS; không nữa thì CPU)."))
     parser.add_argument("--seeds", default="42,123,2026")
     parser.add_argument("--devices", default=None,
                         help="nhiều thiết bị, vd. cuda:0,cuda:1: mỗi thiết bị một tiến trình, seed chia vòng tròn")
@@ -30,7 +29,7 @@ def parse_args(argv=None):
 
 
 def launch_parallel(argv, devices, seeds, config):
-    """Mỗi thiết bị một tiến trình con (chính script này, --device <d> --seeds <phần của d>); log ghi ra file."""
+    # Mỗi thiết bị một tiến trình con (chính script này, --device <d> --seeds <phần của d>); log ghi ra file.
     log_dir = Path(config.results_dir) / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
     # Bỏ --devices / --seeds / --device của lệnh gốc, mỗi tiến trình con nhận giá trị riêng.

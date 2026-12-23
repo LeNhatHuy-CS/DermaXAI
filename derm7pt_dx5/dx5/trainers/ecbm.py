@@ -1,8 +1,7 @@
-"""Công thức ECBM: mã gốc xmed-lab/ECBM (commit d38c43a, configs/cub.json và cub_inference.json).
-
-Loss 3:1:1 trên concept đã xáo trộn; chẩn đoán, concept và can thiệp bằng suy luận gradient chính thức (chạy trên
-CPU, vì chỉ dùng các đầu năng lượng nhỏ trên đặc trưng đã trích).
-"""
+# Công thức ECBM: mã gốc xmed-lab/ECBM (commit d38c43a, configs/cub.json và cub_inference.json).
+#
+# Loss 3:1:1 trên concept đã xáo trộn; chẩn đoán, concept và can thiệp bằng suy luận gradient chính thức (chạy trên
+# CPU, vì chỉ dùng các đầu năng lượng nhỏ trên đặc trưng đã trích).
 import copy
 
 import numpy as np
@@ -18,8 +17,8 @@ from .energy import EnergyTrainer
 
 
 def author_loss(model, images, perturbed, labels, weights):
-    """LitModel.training_step của mã gốc: cy_augment sửa thẳng tensor concept của batch trước khi tính loss, nên cả
-    L_xc và L_cy đều dùng concept đã xáo trộn. Không có trọng số lớp hay trọng số trạng thái."""
+    # LitModel.training_step của mã gốc: cy_augment sửa thẳng tensor concept của batch trước khi tính loss, nên cả
+    # L_xc và L_cy đều dùng concept đã xáo trộn. Không có trọng số lớp hay trọng số trạng thái.
     features = model.extract_features(images)
     class_loss = F.cross_entropy(-model.class_energies(features), labels)
     concept_loss = sum(F.cross_entropy(-energy, perturbed[:, group])
@@ -35,7 +34,7 @@ def author_loss(model, images, perturbed, labels, weights):
 
 @torch.no_grad()
 def extract(model, loader, device):
-    """Đặc trưng backbone [N, D], nhãn [N], concept thật [N, 7] của cả split (trên CPU)."""
+    # Đặc trưng backbone [N, D], nhãn [N], concept thật [N, 7] của cả split (trên CPU).
     model.eval()
     features, labels, concepts = [], [], []
     for batch in loader:
@@ -69,8 +68,8 @@ class ECBMTrainer(EnergyTrainer):
         }
 
     def train_one_epoch(self, model, loader, optimizer, device):
-        """Một bước SGD cho mỗi batch 64. Xáo trộn concept rút trên cả batch 64, rồi mới chia micro-batch: gradient bằng
-        gradient của batch 64, chỉ có BatchNorm tính trên từng micro-batch."""
+        # Một bước SGD cho mỗi batch 64. Xáo trộn concept rút trên cả batch 64, rồi mới chia micro-batch: gradient bằng
+        # gradient của batch 64, chỉ có BatchNorm tính trên từng micro-batch.
         cfg = self.config
         model.train()
         totals, seen = {}, 0
@@ -93,7 +92,7 @@ class ECBMTrainer(EnergyTrainer):
 
     @torch.no_grad()
     def validation_loss(self, model, loader, device):
-        """Chỉ để theo dõi: loss 1:1:1, chế độ eval, concept xáo trộn như mã gốc."""
+        # Chỉ để theo dõi: loss 1:1:1, chế độ eval, concept xáo trộn như mã gốc.
         model.eval()
         total, seen = 0.0, 0
         for batch in loader:
@@ -106,7 +105,7 @@ class ECBMTrainer(EnergyTrainer):
         return total / seen
 
     def selection_metrics(self, model, loader, device):
-        """Chẩn đoán validation ở epoch này bằng đúng suy luận của evaluate (vòng 1, k = 0, trên bản sao CPU)."""
+        # Chẩn đoán validation ở epoch này bằng đúng suy luận của evaluate (vòng 1, k = 0, trên bản sao CPU).
         with preserved_rng():
             features, labels, _ = extract(model, loader, device)
             heads = copy.deepcopy(model).cpu().eval()
@@ -115,9 +114,9 @@ class ECBMTrainer(EnergyTrainer):
         return {key: metrics[key] for key in ("f1_macro", "roc_auc", "accuracy")}
 
     def evaluate(self, model, valid_loader, device, max_steps=MAX_INFERENCE_STEPS):
-        """Chẩn đoán và concept bằng suy luận gradient chính thức; can thiệp hai vòng cho mọi tập con của 7 nhóm."""
+        # Chẩn đoán và concept bằng suy luận gradient chính thức; can thiệp hai vòng cho mọi tập con của 7 nhóm.
         features, labels, concepts_true = extract(model, valid_loader, device)
-        model.cpu().eval()            # suy luận chỉ dùng các đầu năng lượng: chạy trên CPU
+        model.cpu().eval()  # suy luận chỉ dùng các đầu năng lượng: chạy trên CPU
         rounds = first_round(model, features, max_steps)
         merged = merge(rounds)
         probabilities = merged["class_probabilities"]

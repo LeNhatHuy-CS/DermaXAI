@@ -1,8 +1,7 @@
-"""Backbone trích đặc trưng: EfficientNet-B0/B3, ResNet-50 (torchvision), ViT-B/16 (timm).
-
-Mỗi backbone bỏ lớp phân loại, trả về vector đặc trưng sau global pooling (ViT: class token). Cả backbone được
-fine-tune cùng đầu của mô hình.
-"""
+# Backbone trích đặc trưng: EfficientNet-B0/B3, ResNet-50 (torchvision), ViT-B/16 (timm).
+#
+# Mỗi backbone bỏ lớp phân loại, trả về vector đặc trưng sau global pooling (ViT: class token). Cả backbone được
+# fine-tune cùng đầu của mô hình.
 import os
 from pathlib import Path
 
@@ -31,8 +30,8 @@ STABILIZER_NOTE = (f"every SGD step: global gradient-norm clipping at {CLIP_NORM
 
 
 def install_sgd_warmup_clip(warmup_steps=WARMUP_STEPS, max_norm=CLIP_NORM):
-    """Bọc torch.optim.SGD.step một lần cho cả tiến trình (gọi lại nhiều lần cũng không bọc chồng).
-    Mỗi optimizer tự đếm số bước đã đi (_warmup_steps_done) nên warmup tính riêng cho từng seed."""
+    # Bọc torch.optim.SGD.step một lần cho cả tiến trình (gọi lại nhiều lần cũng không bọc chồng).
+    # Mỗi optimizer tự đếm số bước đã đi (_warmup_steps_done) nên warmup tính riêng cho từng seed.
     if getattr(torch.optim.SGD, "_warmup_clip_installed", False):
         return
     original_step = torch.optim.SGD.step
@@ -57,10 +56,10 @@ def install_sgd_warmup_clip(warmup_steps=WARMUP_STEPS, max_norm=CLIP_NORM):
 
 
 def find_isic_checkpoint(path=None, search_root=None):
-    """Đường dẫn checkpoint ISIC 2019 khớp ISIC_SHA256.
-
-    path: file chỉ định (chỉ kiểm file này). Không có path: tìm mọi best.pth dưới search_root (như notebook Kaggle,
-    nơi checkpoint nằm trong một dataset đính kèm)."""
+    # Đường dẫn checkpoint ISIC 2019 khớp ISIC_SHA256.
+    #
+    # path: file chỉ định (chỉ kiểm file này). Không có path: tìm mọi best.pth dưới search_root (như notebook Kaggle,
+    # nơi checkpoint nằm trong một dataset đính kèm).
     if path:
         candidates = [Path(path)]
     else:
@@ -73,12 +72,12 @@ def find_isic_checkpoint(path=None, search_root=None):
 
 
 def build_backbone(name, init, pretrained=True, isic_weights=None):
-    """Phần trích đặc trưng của backbone: ảnh -> vector FEATURE_DIM[name].
-
-    init: "imagenet" (trọng số công khai) hoặc "isic" (chỉ EfficientNet-B3; isic_weights = đường dẫn đã kiểm sha256).
-    pretrained=False chỉ dùng khi nạp lại một checkpoint đã train (trọng số sẽ bị ghi đè)."""
+    # Phần trích đặc trưng của backbone: ảnh -> vector FEATURE_DIM[name].
+    #
+    # init: "imagenet" (trọng số công khai) hoặc "isic" (chỉ EfficientNet-B3; isic_weights = đường dẫn đã kiểm sha256).
+    # pretrained=False chỉ dùng khi nạp lại một checkpoint đã train (trọng số sẽ bị ghi đè).
     if name == "vit_b16":
-        import timm   # chỉ cần khi dùng ViT
+        import timm  # chỉ cần khi dùng ViT
         return timm.create_model(VIT_NAME, pretrained=pretrained, num_classes=0, dynamic_img_size=True,
                                  dynamic_img_pad=True)
     if name == "efficientnet_b0":
@@ -99,7 +98,7 @@ def build_backbone(name, init, pretrained=True, isic_weights=None):
 
 
 def init_record(name, init):
-    """Mô tả trọng số khởi tạo, ghi vào hyperparameters của validation.json."""
+    # Mô tả trọng số khởi tạo, ghi vào hyperparameters của validation.json.
     if init == "imagenet":
         return {"efficientnet_b0": "ImageNet IMAGENET1K_V1", "efficientnet_b3": "ImageNet IMAGENET1K_V1",
                 "resnet50": "ImageNet IMAGENET1K_V2",

@@ -1,13 +1,12 @@
 #!/usr/bin/env python
-"""ECBM chấm bằng liệt kê chính xác 8.640 tổ hợp khái niệm trên Derm7pt 5 lớp (results/derm7pt_dx5/ecbm_exact/PLAN.md).
-
-    python derm7pt_dx5/ecbm_exact.py --split val                          # mọi bộ trọng số, 5 seed
-    ALLOW_TEST_SCORING=1 python derm7pt_dx5/ecbm_exact.py --split test --variants w1_1_1
-
-Chạy trên CPU, chỉ suy luận. Năng lượng của ECBM giữ nguyên:
-    E(x, c, y) = λ_xy·E_class(x, y) + λ_xc·Σ_g E_g(x, c_g) + λ_cy·E_global(c, y);
-p(y | x, c_S) tỉ lệ với tổng exp(−E) trên các tổ hợp c khớp các nhóm đã xác minh.
-"""
+# ECBM chấm bằng liệt kê chính xác 8.640 tổ hợp khái niệm trên Derm7pt 5 lớp (results/derm7pt_dx5/ecbm_exact/PLAN.md).
+#
+#     python derm7pt_dx5/ecbm_exact.py --split val                          # mọi bộ trọng số, 5 seed
+#     ALLOW_TEST_SCORING=1 python derm7pt_dx5/ecbm_exact.py --split test --variants w1_1_1
+#
+# Chạy trên CPU, chỉ suy luận. Năng lượng của ECBM giữ nguyên:
+#     E(x, c, y) = λ_xy·E_class(x, y) + λ_xc·Σ_g E_g(x, c_g) + λ_cy·E_global(c, y);
+# p(y | x, c_S) tỉ lệ với tổng exp(-E) trên các tổ hợp c khớp các nhóm đã xác minh.
 import argparse
 import itertools
 import json
@@ -31,20 +30,20 @@ from dx5.schema import CONCEPT_NAMES, CONCEPT_STATES, DX5_INDEX, STATE_COUNTS  #
 SEEDS = (42, 123, 2026, 7, 99)
 CANDIDATES = {"w1_1_0.01": (1.0, 1.0, 0.01), "w1_1_1": (1.0, 1.0, 1.0), "w1_1_3": (1.0, 1.0, 3.0),
               "w3_1_1": (3.0, 1.0, 1.0)}
-SCHEDULE = "official_schedule"                       # (1, 1, 0.01) khi chưa sửa, (0, 0, 3) khi đã sửa
+SCHEDULE = "official_schedule"  # (1, 1, 0.01) khi chưa sửa, (0, 0, 3) khi đã sửa
 RUNS = HERE / "runs" / "kaggle" / "derm7pt_dx5"
 GROUP = "{model}_efficientnet_b3_isic_512_bestf1_paper"
 OUT = HERE.parent / "results" / "derm7pt_dx5" / "ecbm_exact"
 
 
 def int_auc(curve):
-    """Diện tích dưới đường độ chính xác theo k = 0..7, chuẩn hoá về [0, 1] (như chương Derm7pt)."""
+    # Diện tích dưới đường độ chính xác theo k = 0..7, chuẩn hoá về [0, 1] (như chương Derm7pt).
     acc = [c["accuracy"] for c in curve]
     return sum(a + b for a, b in zip(acc[:-1], acc[1:])) / (2 * (len(acc) - 1))
 
 
 def split_table(data_root, split):
-    """Bảng ảnh của một split. val: như lúc train; test: đọc test_indexes.csv (chỉ khi được phép)."""
+    # Bảng ảnh của một split. val: như lúc train; test: đọc test_indexes.csv (chỉ khi được phép).
     data = Derm7ptData(data_root, verbose=False)
     if split == "val":
         return data.valid_table
@@ -62,7 +61,7 @@ def split_table(data_root, split):
 
 @torch.no_grad()
 def energies(seed, table, cache):
-    """E_class [N, 5], tổng E_concept theo tổ hợp [N, J], E_global [J, 5], tổ hợp [J, 7], nhãn, concept thật."""
+    # E_class [N, 5], tổng E_concept theo tổ hợp [N, J], E_global [J, 5], tổ hợp [J, 7], nhãn, concept thật.
     model = ECBM(build_backbone("efficientnet_b3", "isic", pretrained=False), FEATURE_DIM["efficientnet_b3"])
     path = RUNS / GROUP.format(model="ecbm") / f"seed{seed}_e100_acc8" / "best.pth"
     model.load_state_dict(torch.load(path, map_location="cpu", weights_only=True)["model_state_dict"])
@@ -77,25 +76,25 @@ def energies(seed, table, cache):
         torch.save(features, cache)
     labels = torch.as_tensor(dataset.labels).long()
     concepts = torch.as_tensor(dataset.concepts).long()
-    profiles = torch.tensor(list(itertools.product(*[range(k) for k in STATE_COUNTS])))          # [8640, 7]
+    profiles = torch.tensor(list(itertools.product(*[range(k) for k in STATE_COUNTS])))  # [8640, 7]
     e_class = model.class_energies(features)
     e_concepts = model.concept_energies(features)
-    concept_sum = sum(e[:, profiles[:, g]] for g, e in enumerate(e_concepts))                       # [N, J]
+    concept_sum = sum(e[:, profiles[:, g]] for g, e in enumerate(e_concepts))  # [N, J]
     e_global = torch.cat([model.global_class_energies(profiles[i:i + 2048]) for i in range(0, len(profiles), 2048)])
     return e_class, concept_sum, e_global, profiles, labels, concepts
 
 
 def posterior(tables, weights, subset):
-    """p(y | x, c_S) [N, 5] bằng liệt kê; subset = các nhóm đã xác minh (trạng thái thật)."""
+    # p(y | x, c_S) [N, 5] bằng liệt kê; subset = các nhóm đã xác minh (trạng thái thật).
     e_class, concept_sum, e_global, profiles, _, concepts = tables
     a, b, c = weights
     out = []
     for start in range(0, len(e_class), 64):
         logits = -(a * e_class[start:start + 64, None, :] + b * concept_sum[start:start + 64, :, None]
-                   + c * e_global[None])                                                           # [B, J, 5]
+                   + c * e_global[None])  # [B, J, 5]
         if subset:
             g = list(subset)
-            agree = (profiles[None, :, g] == concepts[start:start + 64, None, g]).all(-1)          # [B, J]
+            agree = (profiles[None, :, g] == concepts[start:start + 64, None, g]).all(-1)  # [B, J]
             logits = logits.masked_fill(~agree[:, :, None], float("-inf"))
         out.append(torch.logsumexp(logits, 1).softmax(-1))
     return torch.cat(out).double().numpy()
@@ -115,7 +114,7 @@ def score(tables, variant):
 
 
 def reference(model, seed, split):
-    """Kết quả đã có của một mô hình (validation.json / test.json)."""
+    # Kết quả đã có của một mô hình (validation.json / test.json).
     name = "validation" if split == "val" else "test"
     j = json.loads((RUNS / GROUP.format(model=model) / f"seed{seed}_e100_acc8" / f"{name}.json").read_text())
     m = j["validation_metrics" if split == "val" else "test_metrics"]
@@ -125,7 +124,7 @@ def reference(model, seed, split):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description="ECBM chấm bằng liệt kê chính xác 8.640 tổ hợp khái niệm trên Derm7pt 5 lớp (results/derm7pt_dx5/ecbm_exact/PLAN.md).")
     parser.add_argument("--split", default="val", choices=("val", "test"))
     parser.add_argument("--variants", default=",".join(list(CANDIDATES) + [SCHEDULE]))
     parser.add_argument("--data", default=str(HERE.parent / "Derm7pt"))

@@ -1,4 +1,4 @@
-"""Chỉ số đánh giá: chẩn đoán 5 lớp, concept 7 nhóm, can thiệp concept và bản ghi dự đoán từng ca."""
+# Chỉ số đánh giá: chẩn đoán 5 lớp, concept 7 nhóm, can thiệp concept và bản ghi dự đoán từng ca.
 from itertools import combinations
 
 import numpy as np
@@ -8,13 +8,13 @@ from .schema import CONCEPT_NAMES, DX5_CLASSES, MEL, STATE_COUNTS
 
 
 def _auc(y, score):
-    """ROC-AUC nhị phân; None nếu chỉ có một lớp."""
+    # ROC-AUC nhị phân; None nếu chỉ có một lớp.
     return float(roc_auc_score(y, score)) if 0 < y.sum() < len(y) else None
 
 
 def multiclass_metrics(y_true, probabilities):
-    """Chỉ số ở quyết định argmax; ROC-AUC là trung bình macro của các AUC một-lớp-với-phần-còn-lại.
-    Kèm chỉ số từng lớp, melanoma-với-phần-còn-lại và ma trận nhầm lẫn."""
+    # Chỉ số ở quyết định argmax; ROC-AUC là trung bình macro của các AUC một-lớp-với-phần-còn-lại.
+    # Kèm chỉ số từng lớp, melanoma-với-phần-còn-lại và ma trận nhầm lẫn.
     y_true = np.asarray(y_true).astype(int)
     probabilities = np.asarray(probabilities, dtype=float)
     y_pred = probabilities.argmax(1)
@@ -46,9 +46,9 @@ def multiclass_metrics(y_true, probabilities):
 
 
 def concept_metrics(concepts_true, concepts_pred, train_observed_states):
-    """Accuracy và Macro F1 của từng nhóm concept (trên mọi trạng thái và trên trạng thái có trong train), rồi lấy
-    trung bình qua 7 nhóm. concepts_true / concepts_pred: mảng [N, 7] chỉ số trạng thái.
-    train_observed_states: {nhóm: chỉ số trạng thái có trong train} (Derm7ptData.train_observed_states)."""
+    # Accuracy và Macro F1 của từng nhóm concept (trên mọi trạng thái và trên trạng thái có trong train), rồi lấy
+    # trung bình qua 7 nhóm. concepts_true / concepts_pred: mảng [N, 7] chỉ số trạng thái.
+    # train_observed_states: {nhóm: chỉ số trạng thái có trong train} (Derm7ptData.train_observed_states).
     per_concept = {}
     profile_correct = np.ones(len(concepts_true), dtype=bool)
     for group, name in enumerate(CONCEPT_NAMES):
@@ -81,7 +81,7 @@ def concept_metrics(concepts_true, concepts_pred, train_observed_states):
 
 
 def intervention_row(labels, base_correct, probabilities, subset, extra=None):
-    """Kết quả của một tập nhóm được sửa, chấm ở argmax. help / harm = tỉ lệ ca sai -> đúng / đúng -> sai so với k = 0."""
+    # Kết quả của một tập nhóm được sửa, chấm ở argmax. help / harm = tỉ lệ ca sai -> đúng / đúng -> sai so với k = 0.
     metrics = multiclass_metrics(labels, probabilities)
     right = np.asarray(probabilities).argmax(1) == labels
     return {"groups": [CONCEPT_NAMES[g] for g in subset], "m": len(subset),
@@ -94,11 +94,11 @@ def intervention_row(labels, base_correct, probabilities, subset, extra=None):
 
 
 def score_interventions(labels, base_probabilities, intervene, procedure, extra=None):
-    """Chấm mọi tập con của 7 nhóm (128 tập, kể cả tập rỗng).
-
-    intervene(subset) trả về xác suất [N, 5] sau khi sửa đúng các nhóm trong subset; k = 0 là mô hình chưa can thiệp.
-    extra(subset, probabilities) (tuỳ chọn) thêm trường riêng của mô hình vào từng dòng.
-    Đường cong: trung bình mọi tập con cùng kích thước k; tóm tắt k = 1–3 (trung bình đều ba mức) và k = 7."""
+    # Chấm mọi tập con của 7 nhóm (128 tập, kể cả tập rỗng).
+    #
+    # intervene(subset) trả về xác suất [N, 5] sau khi sửa đúng các nhóm trong subset; k = 0 là mô hình chưa can thiệp.
+    # extra(subset, probabilities) (tuỳ chọn) thêm trường riêng của mô hình vào từng dòng.
+    # Đường cong: trung bình mọi tập con cùng kích thước k; tóm tắt k = 1–3 (trung bình đều ba mức) và k = 7.
     labels = np.asarray(labels).astype(int)
     base_correct = np.asarray(base_probabilities).argmax(1) == labels
     groups = len(CONCEPT_NAMES)
@@ -125,7 +125,7 @@ def score_interventions(labels, base_probabilities, intervene, procedure, extra=
 
 
 def prediction_records(table, probabilities, concept_outputs=None):
-    """Bản ghi từng ca: nhãn thật, dự đoán, xác suất 5 lớp; kèm concept thật / dự đoán nếu mô hình có concept."""
+    # Bản ghi từng ca: nhãn thật, dự đoán, xác suất 5 lớp; kèm concept thật / dự đoán nếu mô hình có concept.
     probabilities = np.asarray(probabilities, dtype=float)
     records = []
     for index, (_, row) in enumerate(table.iterrows()):
@@ -145,7 +145,7 @@ def prediction_records(table, probabilities, concept_outputs=None):
 
 
 def concept_record(concepts_np, concept_pred, probabilities):
-    """Gom concept thật [N, 7], dự đoán [N, 7] và xác suất từng nhóm thành dạng prediction_records cần."""
+    # Gom concept thật [N, 7], dự đoán [N, 7] và xác suất từng nhóm thành dạng prediction_records cần.
     return {"true": {c: concepts_np[:, i] for i, c in enumerate(CONCEPT_NAMES)},
             "pred": {c: concept_pred[:, i] for i, c in enumerate(CONCEPT_NAMES)},
             "probabilities": {c: probabilities[i] for i, c in enumerate(CONCEPT_NAMES)}}

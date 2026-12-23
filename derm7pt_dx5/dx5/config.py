@@ -1,8 +1,7 @@
-"""RunConfig: mọi tuỳ chọn của một lượt chạy (một mô hình, một cấu hình backbone, nhiều seed).
-
-Tên nhóm kết quả và thư mục từng seed giống hệt các runner cũ và notebook Kaggle, để report.py và notebook chấm
-test đọc được kết quả mới mà không cần sửa. Ví dụ: ga_ecbm_efficientnet_b3_isic_512_bestf1_paper/seed42_e100_acc8/.
-"""
+# RunConfig: mọi tuỳ chọn của một lượt chạy (một mô hình, một cấu hình backbone, nhiều seed).
+#
+# Tên nhóm kết quả và thư mục từng seed giống hệt các runner cũ và notebook Kaggle, để report.py và notebook chấm
+# test đọc được kết quả mới mà không cần sửa. Ví dụ: ga_ecbm_efficientnet_b3_isic_512_bestf1_paper/seed42_e100_acc8/.
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Tuple
@@ -12,24 +11,24 @@ BACKBONES = ("efficientnet_b0", "efficientnet_b3", "resnet50", "vit_b16")
 INITS = ("imagenet", "isic")
 IMAGE_SIZES = (299, 512)
 CHECKPOINT_RULES = ("best_f1", "author")
-BATCH_SIZE = 64   # batch của mọi công thức gốc; --accumulate chia nó thành micro-batch khi thiếu bộ nhớ GPU
+BATCH_SIZE = 64  # batch của mọi công thức gốc; --accumulate chia nó thành micro-batch khi thiếu bộ nhớ GPU
 
 
 @dataclass
 class RunConfig:
-    model: str                              # blackbox | cbm | ecbm | ga_ecbm
+    model: str  # blackbox | cbm | ecbm | ga_ecbm
     backbone: str = "efficientnet_b3"
-    init: str = "isic"                      # isic: EfficientNet-B3 fine-tune trên ISIC 2019 (chỉ có cho B3)
-    image_size: int = 512                   # resize cả ảnh về vuông; validation thấy trọn ảnh
+    init: str = "isic"  # isic: EfficientNet-B3 fine-tune trên ISIC 2019 (chỉ có cho B3)
+    image_size: int = 512  # resize cả ảnh về vuông; validation thấy trọn ảnh
     seeds: Tuple[int, ...] = (42, 123, 2026)
     epochs: int = 100
-    accumulate: int = 8                     # mỗi batch 64 ảnh chia thành bấy nhiêu micro-batch
-    checkpoint_rule: str = "best_f1"        # best_f1: epoch có Macro F1 validation cao nhất; author: như mã gốc
-    data_root: str = "Derm7pt"              # thư mục chứa release_v0 (images/ và meta/)
-    isic_weights: Optional[str] = None      # best.pth ISIC 2019; None: tìm trong data_root theo sha256
+    accumulate: int = 8  # mỗi batch 64 ảnh chia thành bấy nhiêu micro-batch
+    checkpoint_rule: str = "best_f1"  # best_f1: epoch có Macro F1 validation cao nhất; author: như mã gốc
+    data_root: str = "Derm7pt"  # thư mục chứa release_v0 (images/ và meta/)
+    isic_weights: Optional[str] = None  # best.pth ISIC 2019; None: tìm trong data_root theo sha256
     results_dir: str = "runs"
-    device: str = "auto"                    # auto: cuda -> mps -> cpu
-    num_workers: Optional[int] = None       # None: 4 khi dùng CUDA, 0 với MPS / CPU
+    device: str = "auto"  # auto: cuda -> mps -> cpu
+    num_workers: Optional[int] = None  # None: 4 khi dùng CUDA, 0 với MPS / CPU
     max_train_batches: Optional[int] = None  # chỉ để chạy thử: số batch mỗi epoch
 
     def __post_init__(self):
@@ -51,13 +50,13 @@ class RunConfig:
 
     @property
     def run_group(self):
-        """Tên nhóm kết quả, ví dụ ecbm_efficientnet_b3_isic_512_bestf1_paper."""
+        # Tên nhóm kết quả, ví dụ ecbm_efficientnet_b3_isic_512_bestf1_paper.
         isic = "_isic" if self.init == "isic" else ""
         size = "512" if self.image_size == 512 else "299r"
         rule = "_bestf1" if self.checkpoint_rule == "best_f1" else ""
         return f"{self.model}_{self.backbone}{isic}_{size}{rule}_paper"
 
     def run_dir(self, seed):
-        """Thư mục kết quả của một seed: <results_dir>/derm7pt_dx5/<nhóm>/seed<seed>_e<epochs>[_acc<k>]."""
+        # Thư mục kết quả của một seed: <results_dir>/derm7pt_dx5/<nhóm>/seed<seed>_e<epochs>[_acc<k>].
         name = f"seed{seed}_e{self.epochs}" + (f"_acc{self.accumulate}" if self.accumulate > 1 else "")
         return Path(self.results_dir) / "derm7pt_dx5" / self.run_group / name

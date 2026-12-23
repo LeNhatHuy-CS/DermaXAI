@@ -1,4 +1,4 @@
-"""Công thức Black-box: yewsiang/ConceptBottleneck (commit d6353f2), README "4b. Standard, No Bottleneck" (train_X_to_y)."""
+# Công thức Black-box: yewsiang/ConceptBottleneck (commit d6353f2), README "4b. Standard, No Bottleneck" (train_X_to_y).
 import math
 
 import torch
@@ -16,7 +16,7 @@ class BlackboxTrainer(KohTrainer):
     # SGD lr 0.01, StepLR(step 20, gamma 0.1) theo chỉ số epoch, dừng giảm ở min lr 1e-4 (train.py: epoch 40).
     LEARNING_RATE, MOMENTUM, WEIGHT_DECAY = 0.01, 0.9, 4e-4
     SCHEDULER_STEP, LR_DECAY, MIN_LR = 20, 0.1, 1e-4
-    STOP_EPOCH = int(math.log(MIN_LR / LEARNING_RATE) / math.log(LR_DECAY)) * SCHEDULER_STEP   # 40
+    STOP_EPOCH = int(math.log(MIN_LR / LEARNING_RATE) / math.log(LR_DECAY)) * SCHEDULER_STEP  # 40
 
     def make_model(self, backbone):
         return StandardModel(backbone, self.feature_dim)
@@ -42,7 +42,7 @@ class BlackboxTrainer(KohTrainer):
         return optimizer, None
 
     def learning_rate_after(self, epoch):
-        """lr sau epoch (đếm từ 0): 0.01 -> 1e-3 -> 1e-4."""
+        # lr sau epoch (đếm từ 0): 0.01 -> 1e-3 -> 1e-4.
         return self.LEARNING_RATE * self.LR_DECAY ** (min(epoch, self.STOP_EPOCH) // self.SCHEDULER_STEP)
 
     def end_of_epoch(self, epoch, optimizer, scheduler):
@@ -51,7 +51,7 @@ class BlackboxTrainer(KohTrainer):
                 group["lr"] = self.learning_rate_after(epoch)
 
     def train_one_epoch(self, model, loader, optimizer, device):
-        """Một bước SGD cho mỗi batch 64; cộng dồn gradient của các micro-batch (cross-entropy không trọng số lớp)."""
+        # Một bước SGD cho mỗi batch 64; cộng dồn gradient của các micro-batch (cross-entropy không trọng số lớp).
         cfg = self.config
         model.train()
         total, seen, correct = 0.0, 0, 0
@@ -76,7 +76,7 @@ class BlackboxTrainer(KohTrainer):
 
     @torch.no_grad()
     def predict(self, model, loader, device):
-        """Logits [N, 5] (trên CPU) và nhãn thật [N]."""
+        # Logits [N, 5] (trên CPU) và nhãn thật [N].
         model.eval()
         logits, labels = [], []
         for batch in loader:

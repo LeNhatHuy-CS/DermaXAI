@@ -1,6 +1,5 @@
-"""Công thức GA-ECBM: công thức ECBM của xmed-lab (loss 3:1:1, SGD, ReduceLROnPlateau, lấy mẫu cân bằng lớp) cộng ba
-loss thêm trên concept sạch, trọng số 1: posterior (biên của nhãn và concept), can thiệp và đơn điệu.
-"""
+# Công thức GA-ECBM: công thức ECBM của xmed-lab (loss 3:1:1, SGD, ReduceLROnPlateau, lấy mẫu cân bằng lớp) cộng ba
+# loss thêm trên concept sạch, trọng số 1: posterior (biên của nhãn và concept), can thiệp và đơn điệu.
 import copy
 
 import numpy as np
@@ -16,11 +15,11 @@ from .energy import EnergyTrainer
 
 
 def draw_interventions(batch, groups):
-    """Các lần rút ngẫu nhiên cho loss can thiệp, rút một lần cho cả batch 64 (trên CPU), để cộng dồn gradient thấy
-    đúng các lần rút như batch đầy đủ:
-        mask        mỗi ca xác minh từng nhóm với xác suất r ~ U(0, 1)
-        drop        d ~ Bernoulli(0.5): tắt nhánh ảnh
-        mask_more   mask thêm một nhóm chưa xác minh, cho số hạng đơn điệu"""
+    # Các lần rút ngẫu nhiên cho loss can thiệp, rút một lần cho cả batch 64 (trên CPU), để cộng dồn gradient thấy
+    # đúng các lần rút như batch đầy đủ:
+    #     mask        mỗi ca xác minh từng nhóm với xác suất r ~ U(0, 1)
+    #     drop        d ~ Bernoulli(0.5): tắt nhánh ảnh
+    #     mask_more   mask thêm một nhóm chưa xác minh, cho số hạng đơn điệu
     mask = torch.rand(batch, groups) < torch.rand(batch, 1)
     drop = torch.rand(batch) < 0.5
     extra = torch.multinomial((~mask).float() + 1e-9, 1).squeeze(1)
@@ -30,8 +29,8 @@ def draw_interventions(batch, groups):
 
 
 def ga_loss(model, images, perturbed, clean, labels, draws, weights):
-    """Loss chính thức 3:1:1 của ECBM (L_xc và L_cy trên concept đã xáo trộn, như mã gốc) + ba loss thêm của GA-ECBM
-    trên concept sạch. Trả về (loss tổng, các thành phần, (log p(y|x), p(c|x)))."""
+    # Loss chính thức 3:1:1 của ECBM (L_xc và L_cy trên concept đã xáo trộn, như mã gốc) + ba loss thêm của GA-ECBM
+    # trên concept sạch. Trả về (loss tổng, các thành phần, (log p(y|x), p(c|x))).
     features = model.extract_features(images)
     e_class, e_concepts = model.class_energies(features), model.concept_energies(features)
     loss_xy = F.cross_entropy(-e_class, labels)
@@ -64,7 +63,7 @@ def ga_loss(model, images, perturbed, clean, labels, draws, weights):
 
 @torch.no_grad()
 def energies(model, loader, device):
-    """E_class [N, C], E_concept (list [N, K_g]), nhãn [N], concept thật [N, 7] của cả split (trên CPU)."""
+    # E_class [N, C], E_concept (list [N, K_g]), nhãn [N], concept thật [N, 7] của cả split (trên CPU).
     model.eval()
     e_class, e_concepts, labels, concepts = [], [], [], []
     for batch in loader:
@@ -108,8 +107,8 @@ class GAECBMTrainer(EnergyTrainer):
         return {"gate_w7": float(model.gate(torch.tensor([7], device=device))[0])}
 
     def train_one_epoch(self, model, loader, optimizer, device):
-        """Một bước SGD cho mỗi batch 64; xáo trộn concept và các lần rút can thiệp làm trên cả batch, rồi mới chia
-        micro-batch."""
+        # Một bước SGD cho mỗi batch 64; xáo trộn concept và các lần rút can thiệp làm trên cả batch, rồi mới chia
+        # micro-batch.
         cfg = self.config
         model.train()
         totals, correct, seen = {}, 0, 0
@@ -136,8 +135,8 @@ class GAECBMTrainer(EnergyTrainer):
 
     @torch.no_grad()
     def validation_loss(self, model, loader, device):
-        """Chỉ để theo dõi: L_xy + L_xc + L_cy (1:1:1) trên concept xáo trộn, chế độ eval. Vẫn rút các lần can thiệp
-        như khi train để dãy số ngẫu nhiên giống các run trước."""
+        # Chỉ để theo dõi: L_xy + L_xc + L_cy (1:1:1) trên concept xáo trộn, chế độ eval. Vẫn rút các lần can thiệp
+        # như khi train để dãy số ngẫu nhiên giống các run trước.
         model.eval()
         total, seen = 0.0, 0
         for batch in loader:
@@ -151,7 +150,7 @@ class GAECBMTrainer(EnergyTrainer):
 
     @torch.no_grad()
     def selection_metrics(self, model, loader, device):
-        """Chẩn đoán validation ở epoch này bằng đúng posterior của evaluate (k = 0, tính trên bản sao CPU)."""
+        # Chẩn đoán validation ở epoch này bằng đúng posterior của evaluate (k = 0, tính trên bản sao CPU).
         with preserved_rng():
             e_class, e_concepts, labels, _ = energies(model, loader, device)
             heads = copy.deepcopy(model).cpu().eval()
@@ -161,7 +160,7 @@ class GAECBMTrainer(EnergyTrainer):
 
     @torch.no_grad()
     def evaluate(self, model, valid_loader, device):
-        """Chấm posterior chính xác khi chưa can thiệp và trên mọi tập con nhóm concept đã xác minh (cổng w(k))."""
+        # Chấm posterior chính xác khi chưa can thiệp và trên mọi tập con nhóm concept đã xác minh (cổng w(k)).
         e_class, e_concepts, labels, concepts_true = energies(model, valid_loader, device)
         model.cpu().eval()
         log_p_y, p_concepts = model.posterior_from_energies(e_class, e_concepts)
@@ -170,7 +169,7 @@ class GAECBMTrainer(EnergyTrainer):
         concept_pred = np.stack([p.argmax(1).numpy() for p in p_concepts], 1)
         direct_pred = np.stack([energy.argmin(1).numpy() for energy in e_concepts], 1)
         groups = len(CONCEPT_NAMES)
-        gate = model.gate(torch.arange(groups + 1))             # w(0) .. w(7)
+        gate = model.gate(torch.arange(groups + 1))  # w(0) .. w(7)
         image = (-e_class).softmax(1).double().numpy()
         concepts_only, _ = model.posterior_from_energies(e_class, e_concepts, class_weight=torch.zeros(len(labels)))
         unverified_accuracy = {}

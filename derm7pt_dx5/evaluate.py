@@ -1,13 +1,12 @@
 #!/usr/bin/env python
-"""Chấm lại một checkpoint đã train trên validation (không train): chẩn đoán, concept và can thiệp concept.
-
-Ví dụ (chạy từ gốc repo; backbone / init / image-size phải giống lúc train checkpoint):
-    python derm7pt_dx5/evaluate.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512 \\
-        --checkpoint derm7pt_dx5/runs/derm7pt_dx5/ga_ecbm_efficientnet_b3_isic_512_bestf1_paper/seed42_e100_acc8/best.pth
-
-Mỗi mô hình chấm bằng đúng suy luận của nó, như khi train (GA-ECBM: posterior chính xác với cổng w(k) của checkpoint).
-Kết quả ghi vào --output (mặc định <results-dir>/evaluate.json). Chỉ dùng validation; tập test không được đọc.
-"""
+# Chấm lại một checkpoint đã train trên validation (không train): chẩn đoán, concept và can thiệp concept.
+#
+# Ví dụ (chạy từ gốc repo; backbone / init / image-size phải giống lúc train checkpoint):
+#     python derm7pt_dx5/evaluate.py --model ga_ecbm --backbone efficientnet_b3 --init isic --image-size 512 \
+#         --checkpoint derm7pt_dx5/runs/derm7pt_dx5/ga_ecbm_efficientnet_b3_isic_512_bestf1_paper/seed42_e100_acc8/best.pth
+#
+# Mỗi mô hình chấm bằng đúng suy luận của nó, như khi train (GA-ECBM: posterior chính xác với cổng w(k) của checkpoint).
+# Kết quả ghi vào --output (mặc định <results-dir>/evaluate.json). Chỉ dùng validation; tập test không được đọc.
 import sys
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from dx5.cli import add_run_arguments, config_from_args, new_parser
 
 
 def main(argv=None):
-    parser = add_run_arguments(new_parser(__doc__.splitlines()[0]))
+    parser = add_run_arguments(new_parser("Chấm lại một checkpoint đã train trên validation (không train): chẩn đoán, concept và can thiệp concept."))
     parser.add_argument("--checkpoint", required=True, help="best.pth / last.pth do train.py ghi ra")
     parser.add_argument("--output", default=None, help="file JSON kết quả (mặc định <results-dir>/evaluate.json)")
     args = parser.parse_args(argv)

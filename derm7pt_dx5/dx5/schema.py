@@ -1,7 +1,6 @@
-"""Hằng số của Derm7pt 5 lớp: lớp chẩn đoán, nhóm concept của thang 7 điểm, sha256 của file meta.
-
-Không phụ thuộc torch, nên dùng được cả trong test và script báo cáo.
-"""
+# Hằng số của Derm7pt 5 lớp: lớp chẩn đoán, nhóm concept của thang 7 điểm, sha256 của file meta.
+#
+# Không phụ thuộc torch, nên dùng được cả trong test và script báo cáo.
 
 # 7 nhóm concept của thang 7 điểm và trạng thái của từng nhóm (thứ tự trong danh sách = chỉ số trạng thái).
 # Tổng cộng 28 trạng thái.
@@ -16,7 +15,7 @@ CONCEPT_STATES = {
                             "within regression", "wreath"],
 }
 CONCEPT_NAMES = list(CONCEPT_STATES)
-STATE_COUNTS = [len(CONCEPT_STATES[name]) for name in CONCEPT_NAMES]   # [3, 3, 5, 4, 3, 2, 8]
+STATE_COUNTS = [len(CONCEPT_STATES[name]) for name in CONCEPT_NAMES]  # [3, 3, 5, 4, 3, 2, 8]
 
 # 5 lớp chẩn đoán theo Derm7PtDatasetGroupInfrequent của tác giả Derm7pt (github.com/jeremykawahara/derm7pt).
 DX5_CLASSES = ("BCC", "NEV", "MEL", "MISC", "SK")

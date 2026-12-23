@@ -1,8 +1,7 @@
-"""Vòng train theo train.py của Koh et al. (yewsiang/ConceptBottleneck): dùng cho Black-box và Joint CBM.
-
-Epoch đếm từ 0. Mỗi epoch: train một lượt, chấm validation, lưu checkpoint nếu chỉ số chọn tăng (best_f1: Macro F1;
-author: accuracy như mã gốc). Sau epoch cuối nạp lại checkpoint tốt nhất và chấm validation đầy đủ.
-"""
+# Vòng train theo train.py của Koh et al. (yewsiang/ConceptBottleneck): dùng cho Black-box và Joint CBM.
+#
+# Epoch đếm từ 0. Mỗi epoch: train một lượt, chấm validation, lưu checkpoint nếu chỉ số chọn tăng (best_f1: Macro F1;
+# author: accuracy như mã gốc). Sau epoch cuối nạp lại checkpoint tốt nhất và chấm validation đầy đủ.
 import time
 
 import torch
@@ -12,28 +11,28 @@ from .base import BaseTrainer
 
 
 class KohTrainer(BaseTrainer):
-    """Lớp con định nghĩa: make_optimizer, train_one_epoch, validate, end_of_epoch và (tuỳ chọn) prepare."""
+    # Lớp con định nghĩa: make_optimizer, train_one_epoch, validate, end_of_epoch và (tuỳ chọn) prepare.
 
-    sampler = "shuffle"                 # dataset.load_data của Koh et al. (không -resampling)
-    train_loss_key = "loss"             # khoá loss train để in tiến độ
+    sampler = "shuffle"  # dataset.load_data của Koh et al. (không -resampling)
+    train_loss_key = "loss"  # khoá loss train để in tiến độ
 
     def prepare(self, train_loader):
-        """Cấu hình thêm tính từ dữ liệu train trước khi tạo mô hình (CBM: trọng số mất cân bằng thuộc tính)."""
+        # Cấu hình thêm tính từ dữ liệu train trước khi tạo mô hình (CBM: trọng số mất cân bằng thuộc tính).
         return {}
 
     def make_optimizer(self, model):
-        """Trả về (optimizer, scheduler hoặc None)."""
+        # Trả về (optimizer, scheduler hoặc None).
         raise NotImplementedError
 
     def end_of_epoch(self, epoch, optimizer, scheduler):
-        """Cập nhật learning rate sau mỗi epoch."""
+        # Cập nhật learning rate sau mỗi epoch.
         raise NotImplementedError
 
     def train_one_epoch(self, model, loader, optimizer, device):
         raise NotImplementedError
 
     def validate(self, model, loader, device):
-        """Chỉ số validation mỗi epoch: phải có "accuracy" và "f1_macro"."""
+        # Chỉ số validation mỗi epoch: phải có "accuracy" và "f1_macro".
         raise NotImplementedError
 
     def run_seed(self, seed):
@@ -55,7 +54,7 @@ class KohTrainer(BaseTrainer):
         select_by = "f1_macro" if cfg.checkpoint_rule == "best_f1" else "accuracy"
         history, best_score, best_epoch, started_run = [], -1.0, -1, time.time()
         print(f"{cfg.run_group} | seed {seed} | {device} | {run_dir}", flush=True)
-        for epoch in range(cfg.epochs):                         # train.py đếm epoch từ 0
+        for epoch in range(cfg.epochs):  # train.py đếm epoch từ 0
             started = time.monotonic()
             lr = optimizer.param_groups[0]["lr"]
             train_stats = self.train_one_epoch(model, train_loader, optimizer, device)
