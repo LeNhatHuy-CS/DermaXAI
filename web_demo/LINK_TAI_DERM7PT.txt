@@ -1,0 +1,15 @@
+LINK TAI BO DU LIEU DERM7PT (bat buoc truoc khi chay check_kit.py va web)
+==========================================================================
+
+Trang tai chinh thuc:   https://derm.cs.sfu.ca/
+Code va mo ta du lieu:  https://github.com/jeremykawahara/derm7pt
+
+Cach lam:
+1. Vao trang tai chinh thuc, lam theo huong dan tren trang de tai ban release_v0.
+2. Giai nen vao thu muc Derm7pt/ cua goi nay, sao cho co:
+       Derm7pt/release_v0/images/...
+       Derm7pt/release_v0/meta/meta.csv
+3. Chay:  python check_kit.py   -> ca 4 mo hinh phai bao DAT.
+
+Luu y: dieu khoan cua bo du lieu khong cho phan phoi lai anh, nen moi nguoi tu tai tu trang tren.
+Khong dua anh Derm7pt len GitHub hay web cong khai.

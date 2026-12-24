@@ -1,0 +1,6 @@
+# Đã kiểm tra với Python 3.12, torch 2.14, torchvision 0.29, pandas 2.3, Pillow 10.1, numpy 1.26 (Mac, MPS).
+torch>=2.11,<3
+torchvision>=0.26,<1
+numpy>=1.24,<3
+pandas>=2,<3
+Pillow>=9

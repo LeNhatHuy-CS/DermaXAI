@@ -1,0 +1,9 @@
+# Ảnh Derm7pt và checkpoint không đưa lên repo công khai.
+Derm7pt/
+checkpoints/
+# Dữ liệu chạy của web: CSDL, ảnh tải lên, mật khẩu demo, khoá JWT.
+dermaxai-web/storage/
+node_modules/
+dist/
+dermaxai-web/pages-dist/
+*.tsbuildinfo

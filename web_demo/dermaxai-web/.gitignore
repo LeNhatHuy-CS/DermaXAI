@@ -1,0 +1,11 @@
+# Dữ liệu chạy: CSDL, ảnh tải lên, mật khẩu demo, khoá JWT. Không đưa lên repo.
+storage/
+# Ảnh Derm7pt và checkpoint không bao giờ đưa lên repo công khai.
+Derm7pt/
+checkpoints/
+*.pt
+*.pth
+__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/

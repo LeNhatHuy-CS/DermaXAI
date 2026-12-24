@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="GA-ECBM: hệ thống hỗ trợ đọc ảnh soi da có giải thích, bác sĩ sửa được khái niệm. Web demo của khoá luận." />
+    <title>GA-ECBM · Đọc ảnh soi da có giải thích</title>
+    <script>
+      // Đặt giao diện sáng / tối trước khi vẽ trang để không nháy màn hình.
+      (function () {
+        try {
+          var t = localStorage.getItem("dermaxai.theme");
+          var dark = t === "dark" || (t !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          var l = localStorage.getItem("dermaxai.lang");
+          if (l === "en") {
+            document.documentElement.lang = "en";
+            document.title = "GA-ECBM · Explainable dermoscopy reading";
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
