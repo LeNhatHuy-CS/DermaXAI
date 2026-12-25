@@ -5,7 +5,7 @@ import { t as tr } from "./lib/i18n";
 import type { Role } from "./api/types";
 import Layout from "./components/Layout";
 import AuthLayout from "./components/AuthLayout";
-import { ForgotPassword, ResetPassword } from "./pages/ForgotPassword";
+import { ForgotPassword, ResetPassword, TemporaryPassword } from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import { Spinner } from "./components/ui";
@@ -34,6 +34,7 @@ function RequireRole({ roles, children }: { roles?: Role[]; children: ReactNode 
   const { user, loading } = useAuth();
   if (loading) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
+  if (user.settings?.must_change_password) return <Navigate to="/change-password" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />;
   return <>{children}</>;
 }
@@ -88,6 +89,7 @@ export default function App() {
               <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
               <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/change-password" element={<TemporaryPassword />} />
             </Route>
             <Route element={<RequireRole><Layout /></RequireRole>}>
               <Route path="/patient" element={<RequireRole roles={["patient"]}><PatientHome /></RequireRole>} />

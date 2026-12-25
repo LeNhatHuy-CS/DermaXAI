@@ -7,7 +7,9 @@ from . import config
 
 config.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 _is_sqlite = config.DATABASE_URL.startswith("sqlite")
-engine = create_engine(config.DATABASE_URL, connect_args={"check_same_thread": False} if _is_sqlite else {})
+# timeout: SQLite chỉ cho một người ghi mỗi lúc; một lượt chạy AI giữ quyền ghi tới vài giây trên CPU nên phải chờ đủ lâu.
+engine = create_engine(config.DATABASE_URL,
+                       connect_args={"check_same_thread": False, "timeout": 30} if _is_sqlite else {})
 
 if _is_sqlite:
     @event.listens_for(engine, "connect")

@@ -176,7 +176,7 @@ def change_password(body: PasswordIn, request: Request, user: User = Depends(cur
                     db: Session = Depends(get_db)):
     user = db.merge(user)
     if not verify_password(body.old_password, user.password_hash):
-        raise ApiError(400, "WRONG_PASSWORD", "Mật khẩu cũ không đúng")
+        raise ApiError(400, "WRONG_PASSWORD", "Mật khẩu hiện tại không đúng")
     check_password(body.new_password)
     if verify_password(body.new_password, user.password_hash):
         raise invalid("Mật khẩu mới phải khác mật khẩu hiện tại")

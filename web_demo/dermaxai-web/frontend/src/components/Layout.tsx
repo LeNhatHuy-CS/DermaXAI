@@ -214,7 +214,6 @@ export default function Layout() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   if (!user) return null;
-  const mustChange = user.settings?.must_change_password && !location.pathname.startsWith("/settings");
   const home = "/dashboard";
   const inCase = /^\/(doctor|patient)\/cases\/\d+/.test(location.pathname);
 
@@ -263,13 +262,6 @@ export default function Layout() {
           </div>
         </header>
         <Disclaimer />
-        {mustChange && (
-          <div className="banner banner-warn">
-            <Icon name="key" />
-            <span>{tr("Tài khoản đang dùng mật khẩu tạm do quản trị viên cấp. Hãy đổi mật khẩu.")}</span>
-            <Link to="/settings/security">{tr("Đổi mật khẩu")}</Link>
-          </div>
-        )}
         <Outlet />
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

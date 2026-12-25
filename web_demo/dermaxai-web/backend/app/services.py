@@ -6,7 +6,6 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
 
 from . import config
-from .db import utcnow
 from .models import AIResult, Case, ConceptReview, User
 from .security import ApiError, forbid, invalid, not_found
 
@@ -148,11 +147,16 @@ def current_ai(db, case):
                       .order_by(AIResult.id.desc())).first()
 
 
-def next_case_code(db):
-    year = utcnow().year
-    prefix = f"CA-{year}-"
-    count = db.scalar(select(func.count()).select_from(Case).where(Case.code.like(prefix + "%"))) or 0
-    return f"{prefix}{count + 1:04d}"
+def next_code(db, column, kind):
+    """Mã tiếp theo trong năm, ví dụ CA-2026-0009 (ca khám) hoặc BA-2026-0003 (hồ sơ)."""
+    connection = db.connection()
+    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
+        # Giữ quyền ghi trước khi đọc số lớn nhất: hai người cùng tạo một lúc thì người sau chờ, không nhận trùng mã.
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+    prefix = f"{kind}-{datetime.now().year}-"
+    last = db.scalar(select(column).where(column.like(prefix + "%"))
+                     .order_by(func.length(column).desc(), column.desc()).limit(1))
+    return f"{prefix}{int(last[len(prefix):]) + 1 if last else 1:04d}"
 
 
 # ---------------------------------------------------------------- JSON của ca

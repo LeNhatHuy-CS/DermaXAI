@@ -71,6 +71,28 @@ def test_change_password_clears_temporary_flag(client):
     assert me["settings"]["must_change_password"] is False
 
 
+def test_temporary_password_must_be_changed_first(client):
+    """Mật khẩu tạm chỉ dùng để đăng nhập và đổi mật khẩu; đổi xong mới xem được ca, hồ sơ, thông báo."""
+    admin = make_admin(client)
+    made = client.post(f"{API}/admin/users", headers=admin, json={"email": "first.day@example.test", "password": "start1234",
+                                                                    "full_name": "BS mới", "role": "doctor"}).json()
+
+    def blocked(h):
+        codes = {client.get(API + path, headers=h).status_code for path in ("/cases", "/records", "/notifications", "/dashboard")}
+        assert len(codes) == 1
+        return codes == {403}
+
+    first = bearer(login(client, "first.day@example.test", "start1234").json()["access_token"])
+    assert blocked(first) and client.get(f"{API}/auth/me", headers=first).status_code == 200
+    assert client.get(f"{API}/cases", headers=first).json()["error"]["code"] == "PASSWORD_CHANGE_REQUIRED"
+    r = client.put(f"{API}/auth/password", headers=first, json={"old_password": "start1234", "new_password": "fresh2024pw"})
+    assert r.status_code == 200 and not blocked(bearer(r.json()["access_token"]))
+    # quản trị đặt lại mật khẩu: phiên cũ hết hiệu lực, lần đăng nhập sau lại phải đổi
+    temp = client.patch(f"{API}/admin/users/{made['id']}", headers=admin, json={"reset_password": True}).json()["temporary_password"]
+    assert client.get(f"{API}/auth/me", headers=bearer(r.json()["access_token"])).status_code == 401
+    assert blocked(bearer(login(client, "first.day@example.test", temp).json()["access_token"]))
+
+
 def test_logout_all(client):
     h, _ = register_patient(client)
     new = client.post(f"{API}/auth/logout-all", headers=h).json()["access_token"]

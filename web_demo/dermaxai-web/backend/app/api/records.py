@@ -20,7 +20,7 @@ from .. import ooxml
 from ..db import get_db, utcnow
 from ..models import Case, PatientProfile, PatientRecord, Report, User
 from ..security import ApiError, audit, client_ip, current_user, forbid, invalid, not_found
-from ..services import CLASS_NAMES_VI, age_of, iso, local_text, visible_cases
+from ..services import CLASS_NAMES_VI, age_of, iso, local_text, next_code, visible_cases
 from .auth import EMAIL_RE
 
 router = APIRouter(prefix="/records", tags=["records"])
@@ -203,14 +203,6 @@ def _name(db, user_id):
     return u.full_name if u else None
 
 
-def _next_no(db):
-    year = utcnow().year
-    prefix = f"BA-{year}-"
-    last = db.scalar(select(func.max(PatientRecord.record_no)).where(PatientRecord.record_no.like(f"{prefix}%")))
-    n = int(last.rsplit("-", 1)[1]) + 1 if last else 1
-    return f"{prefix}{n:04d}"
-
-
 # ---------------------------------------------------------------- API
 @router.get("/schema")
 def schema(user: User = Depends(current_user)):
@@ -307,8 +299,8 @@ def create_record(body: CreateIn, request: Request, user: User = Depends(current
             raise forbid(request, user, "Bạn chỉ lập hồ sơ cho bệnh nhân có ca do mình khám", "user", patient.id)
         if db.scalar(select(PatientRecord).where(PatientRecord.patient_id == patient.id)):
             raise ApiError(409, "RECORD_EXISTS", "Bệnh nhân này đã có hồ sơ")
-    record = PatientRecord(record_no=_next_no(db), patient_id=patient.id, data=_clean(body.data), created_by=user.id,
-                           updated_by=user.id)
+    record = PatientRecord(record_no=next_code(db, PatientRecord.record_no, "BA"), patient_id=patient.id,
+                           data=_clean(body.data), created_by=user.id, updated_by=user.id)
     db.add(record)
     db.flush()
     audit("record_create", user.id, "record", record.id, {"patient_id": patient.id}, client_ip(request), db=db)

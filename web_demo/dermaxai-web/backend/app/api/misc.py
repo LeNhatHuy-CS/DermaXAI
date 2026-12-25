@@ -3,7 +3,7 @@ from datetime import date, datetime, time
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from ..ai_service import CLASSES, CONCEPT_NAMES
@@ -16,15 +16,24 @@ router = APIRouter(tags=["misc"])
 
 
 # ---------------------------------------------------------------- thông báo
+def _own_notifications(user):
+    """Thông báo của người dùng. Ca mẫu đang ẩn (DEMO_MODE=false) thì bỏ cả thông báo của nó, vì bấm vào sẽ báo không thấy ca."""
+    where = [Notification.user_id == user.id]
+    if visible_cases():
+        where.append(or_(Notification.case_id.is_(None),
+                         Notification.case_id.in_(select(Case.id).where(*visible_cases()))))
+    return where
+
+
 @router.get("/notifications")
 def notifications(unread: bool = False, limit: int = 50, user: User = Depends(current_user),
                   db: Session = Depends(get_db)):
-    query = select(Notification).where(Notification.user_id == user.id)
+    query = select(Notification).where(*_own_notifications(user))
     if unread:
         query = query.where(Notification.is_read.is_(False))
     rows = db.scalars(query.order_by(Notification.id.desc()).limit(min(max(limit, 1), 200))).all()
     unread_count = db.scalar(select(func.count()).select_from(Notification)
-                             .where(Notification.user_id == user.id, Notification.is_read.is_(False)))
+                             .where(*_own_notifications(user), Notification.is_read.is_(False)))
     return {"items": [{"id": n.id, "type": n.type, "title": n.title, "body": n.body, "case_id": n.case_id,
                        "is_read": n.is_read, "created_at": iso(n.created_at)} for n in rows],
             "unread": unread_count}

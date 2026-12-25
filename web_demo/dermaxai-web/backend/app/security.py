@@ -86,6 +86,10 @@ def notify(db, user_ids, type_, title, body=None, case_id=None):
 
 
 # ---------------------------------------------------------------- người dùng hiện tại, phân quyền
+# Hai API duy nhất dùng được khi tài khoản còn mang mật khẩu tạm.
+TEMPORARY_PASSWORD_PATHS = ("/auth/me", "/auth/password")
+
+
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
@@ -101,6 +105,9 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
         raise ApiError(401, "UNAUTHORIZED", "Tài khoản không còn hoạt động")
     if payload.get("tv", 0) != (user.token_version or 0):      # đã "đăng xuất mọi thiết bị" hoặc đổi mật khẩu
         raise ApiError(401, "TOKEN_REVOKED", "Phiên đăng nhập đã kết thúc, vui lòng đăng nhập lại")
+    # Quản trị viên biết mật khẩu tạm, nên chủ tài khoản phải đổi trước khi xem hay ký bất cứ thứ gì.
+    if (user.settings or {}).get("must_change_password") and not request.url.path.endswith(TEMPORARY_PASSWORD_PATHS):
+        raise ApiError(403, "PASSWORD_CHANGE_REQUIRED", "Hãy đổi mật khẩu tạm trước khi dùng các chức năng khác")
     request.state.user = user
     return user
 

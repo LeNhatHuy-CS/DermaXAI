@@ -16,7 +16,7 @@ from ..db import get_db, utcnow
 from ..models import (AIResult, Case, CaseImage, LESION_LOCATIONS, SYMPTOMS, User)
 from ..security import (ApiError, audit, client_ip, conflict, current_user, forbid, invalid, not_found, notify,
                         require_roles)
-from ..services import (EDITABLE_STATUSES, case_json, get_case, hidden_case, next_case_code, open_image, read_case,
+from ..services import (EDITABLE_STATUSES, case_json, get_case, hidden_case, next_code, open_image, read_case,
                         visible_cases)
 
 router = APIRouter(tags=["cases"])
@@ -41,7 +41,7 @@ def create_case(body: CaseIn, request: Request, user: User = Depends(require_rol
         raise invalid("Vị trí tổn thương không hợp lệ")
     if any(s not in SYMPTOMS for s in body.symptoms):
         raise invalid("Triệu chứng không hợp lệ")
-    case = Case(code=next_case_code(db), patient_id=user.id, status="pending",
+    case = Case(code=next_code(db, Case.code, "CA"), patient_id=user.id, status="pending",
                 lesion_location=body.lesion_location, duration_text=body.duration_text,
                 symptoms=sorted(set(body.symptoms)), patient_note=body.patient_note, current_verified={})
     db.add(case)
@@ -130,11 +130,9 @@ def assign(case_id: int, body: AssignIn, request: Request, user: User = Depends(
         raise invalid("Bác sĩ không tồn tại hoặc chưa hoạt động")
     previous = case.doctor_id
     case.doctor_id, case.assigned_at = doctor.id, utcnow()
+    # Chuyển sang bác sĩ khác: giữ trạng thái, kết quả AI và các khái niệm đã xác minh để bác sĩ mới làm tiếp (mục 6.2).
     if case.status == "pending":
         case.status = "assigned"
-    # Chuyển sang bác sĩ khác: về "assigned" (mục 6.2). Kết quả AI và lịch sử vẫn giữ.
-    elif previous != doctor.id:
-        case.status = "assigned" if not case.images else case.status
     notify(db, [doctor.id], "case_assigned_doctor", f"Bạn được giao ca {case.code}", case_id=case.id)
     notify(db, [case.patient_id], "case_assigned", f"Ca {case.code} đã được tiếp nhận",
            f"Bác sĩ phụ trách: {doctor.full_name}.", case.id)
@@ -192,13 +190,15 @@ def store_image(db, case, raw, image, image_type, user, original_name):
 
 def run_ai(db, case, record, user, ip=None):
     """Chạy analyze() trên ảnh soi da, lưu ai_results, đặt lại bảng khái niệm. Lỗi mô hình -> 503, ca giữ nguyên."""
+    user_id, case_id, path = user.id, case.id, config.STORAGE_DIR / record.file_path
     try:
-        case_cache, results, live = ai.analyze(config.STORAGE_DIR / record.file_path)
-    except AIUnavailable as exc:
-        audit("ai_error", user.id, "case", case.id, {"error": str(exc)}, ip)
-        raise ApiError(503, "AI_UNAVAILABLE", "AI tạm thời lỗi, vui lòng thử lại sau")
+        case_cache, results, live = ai.analyze(path)
     except Exception as exc:  # noqa: BLE001
-        audit("ai_error", user.id, "case", case.id, {"error": f"{type(exc).__name__}: {exc}"}, ip)
+        # Huỷ trước khi ghi nhật ký: nhật ký dùng phiên riêng, còn giữ quyền ghi thì nó phải chờ rồi báo "database is locked".
+        db.rollback()
+        path.unlink(missing_ok=True)
+        error = str(exc) if isinstance(exc, AIUnavailable) else f"{type(exc).__name__}: {exc}"
+        audit("ai_error", user_id, "case", case_id, {"error": error}, ip)
         raise ApiError(503, "AI_UNAVAILABLE", "AI tạm thời lỗi, vui lòng thử lại sau")
     db.execute(update(AIResult).where(AIResult.case_id == case.id).values(is_current=False))
     result = AIResult(case_id=case.id, image_id=record.id, model_version=config.MODEL_VERSION,
@@ -248,11 +248,7 @@ def upload_image(case_id: int, request: Request, file: UploadFile = File(...),
     audit("image_upload", user.id, "case", case.id, {"image_id": record.id, "image_type": image_type}, ip, db=db)
     out = {"image": {"id": record.id, "image_type": image_type, "width": record.width, "height": record.height}}
     if image_type == "dermoscopy":
-        try:
-            result = run_ai(db, case, record, user, ip)
-        except ApiError:
-            db.rollback()            # ca giữ trạng thái cũ (UC-06 A2); ảnh đã lưu đĩa nhưng không ghi CSDL
-            raise
+        result = run_ai(db, case, record, user, ip)            # lỗi mô hình: ca giữ trạng thái cũ, ảnh bị bỏ (UC-06 A2)
         out["ai_result_id"] = result.id
         out["results"] = result.initial_results
     db.commit()

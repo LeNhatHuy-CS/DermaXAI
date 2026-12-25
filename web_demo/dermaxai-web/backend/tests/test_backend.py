@@ -5,8 +5,11 @@ TC-12 (ca mẫu Phụ lục B.4) cần mô hình thật: xem test_real_ai.py.
 import io
 import sys
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timezone
 from pathlib import Path
+from threading import Barrier
+from time import monotonic
 
 import pytest
 from fastapi.testclient import TestClient
@@ -78,12 +81,70 @@ def test_TC05_two_doctors_claim_same_case(client):
     assert sorted(codes) == [200, 409]
 
 
+def test_cases_and_records_created_at_the_same_moment(client):
+    """Nhiều người cùng gửi một lúc: không ai bị lỗi và mỗi ca, mỗi hồ sơ một mã."""
+    patients = [register_patient(client)[0] for _ in range(6)]
+    doctor, _ = register_doctor(client)
+    start = Barrier(12)
+
+    def send(job):
+        start.wait()
+        if job < 6:
+            return client.post(f"{API}/cases", headers=patients[job], json={"lesion_location": "trunk", "symptoms": []})
+        return client.post(f"{API}/records", headers=doctor, json={"new_patient": {"full_name": f"Bệnh nhân {job}"}})
+
+    with ThreadPoolExecutor(12) as pool:
+        answers = list(pool.map(send, range(12)))
+    assert [r.status_code for r in answers] == [201] * 12
+    codes = [r.json()["code"] for r in answers[:6]] + [r.json()["record_no"] for r in answers[6:]]
+    assert len(set(codes)) == 12
+    assert {code[:7] for code in codes} == {f"CA-{datetime.now().year}", f"BA-{datetime.now().year}"}
+
+
+def test_transfer_keeps_work_and_new_doctor_signs(client):
+    """Mục 6.2: bác sĩ mới làm tiếp từ phần đã xác minh và ký tên mình; bác sĩ cũ hết quyền xem và sửa."""
+    p, old, cid = analyzed_case(client)
+    state = first_state(client, old, cid, "streaks")
+    assert client.put(f"{API}/cases/{cid}/concepts", headers=old, json={"verified": {"streaks": state}}).status_code == 200
+    new, _ = register_doctor(client)
+    me = client.put(f"{API}/auth/profile", headers=new, json={"full_name": "Bác sĩ nhận ca"}).json()
+    r = client.post(f"{API}/cases/{cid}/assign", headers=make_admin(client), json={"doctor_id": me["id"]})
+    assert r.status_code == 200 and r.json()["status"] == "reviewing"
+    assert client.get(f"{API}/cases/{cid}/ai", headers=old).status_code == 403
+    assert sign(client, old, cid, "NEV").status_code == 403
+    assert client.get(f"{API}/cases/{cid}/ai", headers=new).json()["current_verified"] == {"streaks": state}
+    assert sign(client, new, cid, "NEV").status_code == 200
+    assert client.get(f"{API}/cases/{cid}/report", headers=p).json()["doctor_name"] == "Bác sĩ nhận ca"
+
+
 def test_TC06_dermoscopy_upload_runs_ai(client):
     _, d, cid = analyzed_case(client)
     case = client.get(f"{API}/cases/{cid}", headers=d).json()
     assert case["status"] == "analyzed"
     ai = client.get(f"{API}/cases/{cid}/ai", headers=d).json()
     assert set(ai["results"]) == {"ga_ecbm", "blackbox", "ecbm", "cbm"}
+
+
+def test_ai_failure_during_upload(client, monkeypatch):
+    """UC-06 A2: mô hình lỗi thì báo 503 ngay và ghi nhật ký; ca giữ nguyên, không sót ảnh, tải lại được."""
+    from app import config
+    from app.ai_service import ai
+    p, _ = register_patient(client)
+    d, _ = register_doctor(client)
+    cid = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{cid}/claim", headers=d)
+    start = monotonic()
+    with monkeypatch.context() as broken:
+        broken.setattr(ai, "analyze", lambda path: 1 / 0)
+        r = upload(client, d, cid)
+    assert r.status_code == 503 and r.json()["error"]["code"] == "AI_UNAVAILABLE"
+    assert monotonic() - start < 3                              # trước đây phải chờ khoá CSDL rồi báo lỗi 500
+    logs = client.get(f"{API}/admin/audit-logs", headers=make_admin(client), params={"action": "ai_error"}).json()["items"]
+    assert [row["target_id"] for row in logs] == [cid]
+    case = client.get(f"{API}/cases/{cid}", headers=d).json()
+    assert case["status"] == "assigned" and case["images"] == []
+    assert list((config.IMAGE_DIR / str(cid)).iterdir()) == []
+    assert upload(client, d, cid).status_code == 201
 
 
 def test_TC07_bad_files_rejected(client):
@@ -291,6 +352,7 @@ def test_TC20_existing_demo_cases_hidden_when_demo_mode_off(client, monkeypatch)
             "counts": client.get(f"{API}/cases", headers=h).json()["counts"].get("finalized", 0) > 0,
             "search": bool(client.get(f"{API}/search", headers=h, params={"q": code}).json()["cases"]),
             "recent": cid in [c["id"] for c in client.get(f"{API}/dashboard", headers=h).json()["recent"]],
+            "notice": cid in [n["case_id"] for n in client.get(f"{API}/notifications", headers=h).json()["items"]],
             "signed": sum(client.get(f"{API}/dashboard", headers=h).json()["series"]["signed"]) > 0,
         }
         return out
@@ -313,8 +375,10 @@ def test_TC20_existing_demo_cases_hidden_when_demo_mode_off(client, monkeypatch)
     assert client.get(f"{API}/stats/agreement", headers=d).json()["finalized"] == 0
     assert client.get(f"{API}/stats/overview", headers=d).json()["by_status"] == {"analyzed": 1}
     assert client.get(f"{API}/stats/agreement", headers=admin).json()["finalized"] == signed_before - 1
-    # ca thật không bị ảnh hưởng
+    # ca thật không bị ảnh hưởng, và số trên chuông khớp với danh sách thông báo
     assert client.get(f"{API}/cases/{real}", headers=p).status_code == 200
+    bell = client.get(f"{API}/notifications", headers=p).json()
+    assert {n["case_id"] for n in bell["items"]} == {real} and bell["unread"] == len(bell["items"])
 
 
 def test_TC21_login_lockout(client):

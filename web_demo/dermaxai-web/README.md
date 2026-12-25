@@ -64,7 +64,7 @@ storage/   CSDL, ảnh tải lên, khoá JWT, mật khẩu demo (không đưa l�
 ```bash
 source ../.venv/bin/activate                    # trong dermaxai-web/; Windows: ..\.venv\Scripts\activate
 cd backend
-python -m pytest tests                          # 49 test với AI giả, dưới một phút
+python -m pytest tests                          # 53 test với AI giả, khoảng một phút
 ```
 
 TC-12 chạy với mô hình thật, cần `checkpoints/` và Derm7pt:

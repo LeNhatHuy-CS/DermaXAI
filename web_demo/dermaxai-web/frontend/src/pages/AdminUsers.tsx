@@ -261,7 +261,7 @@ export default function AdminUsers() {
         {confirm?.kind === "delete" && <p>{tr("Thông tin cá nhân của")} <strong>{confirm.user.full_name}</strong> {tr("bị xoá vĩnh viễn. Ca đã có kết luận được giữ ở dạng ẩn danh. Không hoàn tác được.")}</p>}
         {confirm?.kind === "lock" && <p><strong>{confirm.user.full_name}</strong> {tr("bị đăng xuất ngay và không đăng nhập được cho tới khi mở khoá.")}</p>}
         {confirm?.kind === "unlock" && <p><strong>{confirm.user.full_name}</strong> {tr("đăng nhập lại được.")}</p>}
-        {confirm?.kind === "reset" && <p>{tr("Mật khẩu cũ của")} <strong>{confirm.user.full_name}</strong> {tr("hết hiệu lực. Mật khẩu tạm chỉ hiện một lần; người dùng được nhắc đổi ở lần đăng nhập sau.")}</p>}
+        {confirm?.kind === "reset" && <p>{tr("Mật khẩu cũ của")} <strong>{confirm.user.full_name}</strong> {tr("hết hiệu lực. Mật khẩu tạm chỉ hiện một lần; người dùng phải đổi ở lần đăng nhập sau.")}</p>}
         {confirm?.kind === "reject" && (
           <Field label={tr("Lý do (gửi cho người đăng ký)")}>
             <textarea className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Ví dụ: số chứng chỉ hành nghề không khớp")} autoFocus />

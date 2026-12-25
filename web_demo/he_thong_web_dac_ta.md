@@ -373,7 +373,7 @@ Trạng thái tài khoản: `pending` (chờ duyệt, chỉ bác sĩ), `active`,
 | `analyzed`                              | `reviewing`  | Bác sĩ                                 | Lưu bảng khái niệm hoặc nháp kết luận                                                                |
 | `analyzed`, `reviewing`               | `analyzed`   | Bác sĩ                                 | Tải ảnh soi da mới: AI chạy lại, bảng khái niệm đặt lại (lần sửa cũ vẫn còn trong nhật ký) |
 | `analyzed`, `reviewing`               | `finalized`  | Bác sĩ                                 | Ký kết luận (UC-11)                                                                                       |
-| `assigned`, `analyzed`, `reviewing` | `assigned`   | Quản trị                               | Chuyển ca sang bác sĩ khác                                                                               |
+| `assigned`, `analyzed`, `reviewing` | (không đổi) | Quản trị                               | Chuyển ca sang bác sĩ khác: giữ kết quả AI và các khái niệm đã xác minh để bác sĩ mới làm tiếp |
 | `finalized`                             | (không đổi) |                                          | Muốn sửa phải tạo ca mới; tuỳ chọn: "bổ sung kết luận" có ghi nhật ký                           |
 
 ### 6.3 Luồng chính
@@ -500,7 +500,7 @@ lời dặn của bác sĩ, tên bác sĩ, ngày ký, ảnh của ca. 3. Không 
 khoản được duyệt/từ chối (bác sĩ), bác sĩ đăng ký mới (quản trị). Biểu tượng chuông có số chưa đọc; bấm vào mở ca.
 
 **UC-14 Quản lý người dùng.** Quản trị: tìm, lọc theo vai trò/trạng thái, khoá/mở khoá, tạo bác sĩ trực tiếp, đặt lại
-mật khẩu (sinh mật khẩu tạm). Không xoá cứng người dùng có ca khám.
+mật khẩu (sinh mật khẩu tạm; người dùng phải đổi ở lần đăng nhập sau mới dùng tiếp được). Không xoá cứng người dùng có ca khám.
 
 **UC-15 Trang tổng hợp so sánh mô hình.** Hiện số liệu khoá luận (Phụ lục A), hai biểu đồ theo k, câu đọc kết quả
 (Phụ lục B.2), giới hạn mô hình (mục 4.6).

@@ -112,24 +112,6 @@
 .app .main-narrow {
   max-width: 960px;
 }
-.banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 32px;
-  font-size: 13px;
-}
-.banner-warn {
-  background: var(--warn-soft);
-  color: var(--warn);
-  border-bottom: 1px solid rgba(138, 90, 0, 0.18);
-}
-.banner a {
-  margin-left: auto;
-  font-weight: 500;
-  color: inherit;
-  text-decoration: underline;
-}
 
 /* ------------------------------------------------------------------ popover, menu */
 .pop-anchor {
@@ -1308,7 +1290,6 @@ kbd {
   .appbar,
   .scrim,
   .disclaimer,
-  .banner,
   .no-print,
   .save-bar,
   .toast {
