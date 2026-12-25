@@ -51,7 +51,7 @@ class FakeDemo:
     device = "fake"
 
     def analyze(self, image):
-        raw = image.read_bytes() if hasattr(image, "read_bytes") else open(image, "rb").read()
+        raw = image.read() if hasattr(image, "read") else open(image, "rb").read()
         seed = int(hashlib.sha256(raw).hexdigest()[:8], 16)
         rng = random.Random(seed)
         data = {"format": "dermdemo-case-v1", "models": {

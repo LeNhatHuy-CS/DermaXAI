@@ -33,7 +33,8 @@ class AIService:
         self.demo = None
         self.device = None
         self.error = None
-        self.lock = threading.Lock()
+        self.lock = threading.Lock()          # mô hình: mỗi lúc một lượt
+        self.cache_lock = threading.Lock()    # riêng cho self.cases, để lưu kết quả không phải chờ lượt AI của người khác
         self.cases = OrderedDict()            # ai_result_id -> Case
         self.cache_size = cache_size
         self._validation = None
@@ -71,28 +72,26 @@ class AIService:
         return {name: info.get("sha256") for name, info in self.manifest.get("models", {}).items()}
 
     # ------------------------------------------------------------ ca
-    def analyze(self, image_path):
-        """-> (case_cache để lưu CSDL, kết quả chưa sửa của 4 mô hình)."""
+    def analyze(self, image):
+        """image: đường dẫn hoặc tệp ảnh trong bộ nhớ -> (case_cache để lưu CSDL, kết quả chưa sửa của 4 mô hình, Case)."""
         self._require()
         with self.lock:
-            case = self.demo.analyze(image_path)
+            case = self.demo.analyze(image)
             return self.demo.export_case(case), case.results, case
 
     def remember(self, ai_result_id, case):
-        with self.lock:
+        with self.cache_lock:
             self.cases[ai_result_id] = case
             self.cases.move_to_end(ai_result_id)
             while len(self.cases) > self.cache_size:
                 self.cases.popitem(last=False)
 
     def _case(self, ai_result):
-        case = self.cases.get(ai_result.id)
+        with self.cache_lock:
+            case = self.cases.get(ai_result.id)
         if case is None:
             case = self.demo.import_case(ai_result.case_cache)
-            self.cases[ai_result.id] = case
-            while len(self.cases) > self.cache_size:
-                self.cases.popitem(last=False)
-        self.cases.move_to_end(ai_result.id)
+        self.remember(ai_result.id, case)
         return case
 
     def intervene(self, ai_result, verified, models=None):

@@ -456,12 +456,14 @@ hoặc cập nhật có điều kiện `WHERE status='pending'`).
 **UC-06 Tải ảnh soi da và AI phân tích.** Tiền điều kiện: ca `assigned`/`analyzed`/`reviewing` của bác sĩ này.
 
 1. Bác sĩ tải ảnh, chọn loại "Ảnh soi da".
-2. Backend kiểm định dạng (JPG/PNG), kích thước (≤ 10 MB, cạnh ngắn ≥ 224 px), lưu file, tính sha256.
-3. Gọi `analyze()`, lưu `export_case()` và `case.results` vào `ai_results`; ca sang `analyzed`.
+2. Backend kiểm định dạng (JPG/PNG), kích thước (≤ 10 MB, cạnh ngắn ≥ 224 px).
+3. Gọi `analyze()` khi chưa ghi gì vào CSDL, để người khác không phải chờ. Chạy xong thì đọc lại ca, lưu file, sha256,
+   `export_case()` và `case.results` vào `ai_results`; ca sang `analyzed`.
 4. Màn hình S-07 hiện kết quả. Thời gian mục tiêu: dưới 3 giây trên CPU.
 
-- A1: file không phải ảnh → 422. A2: lỗi mô hình → ca giữ trạng thái cũ, báo "AI tạm thời lỗi", ghi `audit_logs`.
+- A1: file không phải ảnh → 422. A2: lỗi mô hình → ca giữ trạng thái cũ, không lưu ảnh, báo "AI tạm thời lỗi", ghi `audit_logs`.
 - A3: tải ảnh soi da thứ hai → AI chạy lại trên ảnh mới, bảng khái niệm đặt lại; giao diện hỏi xác nhận trước.
+- A4: trong lúc AI chạy, ca bị huỷ (409) hoặc chuyển bác sĩ (403) → không lưu gì vào ca.
 
 **UC-07 Xác nhận / sửa khái niệm.** Tiền điều kiện: ca có kết quả AI, chưa kết luận.
 

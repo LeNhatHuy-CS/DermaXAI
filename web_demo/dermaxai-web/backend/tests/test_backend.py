@@ -143,8 +143,71 @@ def test_ai_failure_during_upload(client, monkeypatch):
     assert [row["target_id"] for row in logs] == [cid]
     case = client.get(f"{API}/cases/{cid}", headers=d).json()
     assert case["status"] == "assigned" and case["images"] == []
-    assert list((config.IMAGE_DIR / str(cid)).iterdir()) == []
+    assert not (config.IMAGE_DIR / str(cid)).exists()
     assert upload(client, d, cid).status_code == 201
+
+
+def while_ai_runs(monkeypatch, action):
+    """Chạy action() đúng lúc mô hình đang phân tích ảnh."""
+    from app.ai_service import ai
+    real = ai.demo.analyze
+
+    def analyze(image):
+        action()
+        return real(image)
+    monkeypatch.setattr(ai.demo, "analyze", analyze)
+
+
+@pytest.mark.parametrize("sample", [False, True], ids=["upload", "sample_case"])
+def test_ai_does_not_block_other_users(client, monkeypatch, tmp_path, sample):
+    """Lượt AI không được giữ quyền ghi hay kết nối CSDL: trước đây người khác phải chờ, chờ lâu thì lỗi 500."""
+    from app.api import demo
+    from app.db import SessionLocal, engine
+    from app.models import PatientProfile, User
+    p, email = register_patient(client)
+    d, _ = register_doctor(client)
+    seen = []
+
+    def someone_logs_in():
+        held, start = engine.pool.checkedout(), monotonic()
+        r = client.post(f"{API}/auth/login", json={"email": email, "password": "password123"})
+        seen.append((held, r.status_code, monotonic() - start < 3))
+
+    while_ai_runs(monkeypatch, someone_logs_in)
+    if sample:
+        (tmp_path / "a.jpg").write_bytes(jpeg())
+        monkeypatch.setattr(demo, "_find", lambda index: {"image_path": tmp_path / "a.jpg", "label": "NEV",
+                                                          "diagnosis": "nevus", "concepts": {}})
+        with SessionLocal() as db:
+            patient = db.query(User).filter_by(email=email).one()
+            db.query(PatientProfile).filter_by(user_id=patient.id).one().is_fake = True
+            db.commit()
+        r = client.post(f"{API}/demo/cases/0", headers=d, json={"patient_id": patient.id})
+    else:
+        cid = create_case(client, p)["id"]
+        client.post(f"{API}/cases/{cid}/claim", headers=d)
+        r = upload(client, d, cid)
+    assert r.status_code == 201, r.text
+    assert seen == [(0, 200, True)]
+
+
+@pytest.mark.parametrize("change, code, status", [("cancel", 409, "cancelled"), ("assign", 403, "assigned")])
+def test_case_changed_while_ai_runs(client, monkeypatch, change, code, status):
+    """Ca bị huỷ hoặc chuyển bác sĩ trong lúc AI chạy: kết quả không được ghi đè lên ca."""
+    p, _ = register_patient(client)
+    d, _ = register_doctor(client)
+    other, _ = register_doctor(client)
+    admin = make_admin(client)
+    body = {"doctor_id": client.get(f"{API}/auth/me", headers=other).json()["id"]} if change == "assign" else None
+    cid = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{cid}/claim", headers=d)
+    answers = []
+    while_ai_runs(monkeypatch, lambda: answers.append(
+        client.post(f"{API}/cases/{cid}/{change}", headers=admin, json=body).status_code))
+    r = upload(client, d, cid)
+    assert (answers, r.status_code) == ([200], code), r.text
+    case = client.get(f"{API}/cases/{cid}", headers=admin).json()
+    assert case["status"] == status and case["images"] == []
 
 
 def test_TC07_bad_files_rejected(client):

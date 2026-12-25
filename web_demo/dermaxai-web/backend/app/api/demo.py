@@ -15,7 +15,7 @@ from ..db import get_db, utcnow
 from ..models import Case, PatientProfile, User
 from ..security import ApiError, audit, client_ip, invalid, not_found, notify, require_roles
 from ..services import case_json, next_code
-from .cases import read_image, run_ai, store_image
+from .cases import read_image, run_ai, save_ai, store_image
 
 router = APIRouter(prefix="/demo", tags=["demo"])
 
@@ -97,6 +97,8 @@ def create_demo_case(source_index: int, body: DemoCaseIn, request: Request,
         raise invalid("Chọn bác sĩ phụ trách đang hoạt động")
     raw = Path(item["image_path"]).read_bytes()
     image = read_image(raw)
+    ip = client_ip(request)
+    analysis = run_ai(db, raw, user, ip=ip)
     now = utcnow()
     case = Case(code=next_code(db, Case.code, "CA"), patient_id=patient.id, doctor_id=doctor.id, status="assigned",
                 lesion_location="other", duration_text="Ca mẫu Derm7pt (validation)",
@@ -107,9 +109,9 @@ def create_demo_case(source_index: int, body: DemoCaseIn, request: Request,
     db.add(case)
     db.flush()
     record = store_image(db, case, raw, image, "dermoscopy", doctor, Path(item["image_path"]).name)
-    run_ai(db, case, record, user, client_ip(request))
+    save_ai(db, case, record, analysis, user, ip)
     notify(db, [patient.id], "case_assigned", f"Ca {case.code} đã được tiếp nhận",
            f"Bác sĩ phụ trách: {doctor.full_name}.", case.id)
-    audit("demo_case_create", user.id, "case", case.id, {"source_index": source_index}, client_ip(request), db=db)
+    audit("demo_case_create", user.id, "case", case.id, {"source_index": source_index}, ip, db=db)
     db.commit()
     return case_json(db, case, user, detail=True)

@@ -1,5 +1,6 @@
 """API-CA, API-IM: ca khám và ảnh (UC-04, UC-05, UC-06)."""
 import hashlib
+import io
 import uuid
 from typing import List, Optional
 
@@ -16,8 +17,8 @@ from ..db import get_db, utcnow
 from ..models import (AIResult, Case, CaseImage, LESION_LOCATIONS, SYMPTOMS, User)
 from ..security import (ApiError, audit, client_ip, conflict, current_user, forbid, invalid, not_found, notify,
                         require_roles)
-from ..services import (EDITABLE_STATUSES, case_json, get_case, hidden_case, next_code, open_image, read_case,
-                        visible_cases)
+from ..services import (EDITABLE_STATUSES, case_json, editable_case, get_case, hidden_case, next_code, open_image,
+                        read_case, visible_cases)
 
 router = APIRouter(tags=["cases"])
 
@@ -188,18 +189,24 @@ def store_image(db, case, raw, image, image_type, user, original_name):
     return record
 
 
-def run_ai(db, case, record, user, ip=None):
-    """Chạy analyze() trên ảnh soi da, lưu ai_results, đặt lại bảng khái niệm. Lỗi mô hình -> 503, ca giữ nguyên."""
-    user_id, case_id, path = user.id, case.id, config.STORAGE_DIR / record.file_path
+def run_ai(db, raw, user, case_id=None, ip=None):
+    """Chạy analyze() trên ảnh soi da khi CHƯA ghi gì vào CSDL; save_ai() lưu kết quả sau. Lỗi mô hình -> 503.
+
+    SQLite chỉ cho một người ghi mỗi lúc. Nếu ghi dòng ảnh trước rồi mới chạy AI thì quyền ghi bị giữ suốt mấy giây AI chạy:
+    người khác phải chờ, chờ quá lâu thì gặp lỗi 500 "database is locked"."""
+    user_id = user.id
+    db.rollback()                # trả kết nối trong lúc chờ AI; đọc case, user sau đó là đọc lại từ CSDL
     try:
-        case_cache, results, live = ai.analyze(path)
+        return ai.analyze(io.BytesIO(raw))
     except Exception as exc:  # noqa: BLE001
-        # Huỷ trước khi ghi nhật ký: nhật ký dùng phiên riêng, còn giữ quyền ghi thì nó phải chờ rồi báo "database is locked".
-        db.rollback()
-        path.unlink(missing_ok=True)
         error = str(exc) if isinstance(exc, AIUnavailable) else f"{type(exc).__name__}: {exc}"
         audit("ai_error", user_id, "case", case_id, {"error": error}, ip)
         raise ApiError(503, "AI_UNAVAILABLE", "AI tạm thời lỗi, vui lòng thử lại sau")
+
+
+def save_ai(db, case, record, analysis, user, ip=None):
+    """Lưu kết quả của run_ai() vào ai_results và đặt lại bảng khái niệm."""
+    case_cache, results, live = analysis
     db.execute(update(AIResult).where(AIResult.case_id == case.id).values(is_current=False))
     result = AIResult(case_id=case.id, image_id=record.id, model_version=config.MODEL_VERSION,
                       checkpoint_sha256=ai.checkpoint_sha256(), case_cache=case_cache, initial_results=results,
@@ -244,11 +251,15 @@ def upload_image(case_id: int, request: Request, file: UploadFile = File(...),
         raise forbid(request, user, target_type="case", target_id=case_id)
 
     image = read_image(raw)
+    analysis = None
+    if image_type == "dermoscopy":
+        analysis = run_ai(db, raw, user, case_id, ip)          # lỗi mô hình: ca giữ trạng thái cũ, ảnh không lưu (UC-06 A2)
+        case = editable_case(db, request, user, case_id)       # trong lúc AI chạy, ca có thể đã bị huỷ hoặc chuyển bác sĩ
     record = store_image(db, case, raw, image, image_type, user, file.filename)
     audit("image_upload", user.id, "case", case.id, {"image_id": record.id, "image_type": image_type}, ip, db=db)
     out = {"image": {"id": record.id, "image_type": image_type, "width": record.width, "height": record.height}}
-    if image_type == "dermoscopy":
-        result = run_ai(db, case, record, user, ip)            # lỗi mô hình: ca giữ trạng thái cũ, ảnh bị bỏ (UC-06 A2)
+    if analysis:
+        result = save_ai(db, case, record, analysis, user, ip)
         out["ai_result_id"] = result.id
         out["results"] = result.initial_results
     db.commit()
