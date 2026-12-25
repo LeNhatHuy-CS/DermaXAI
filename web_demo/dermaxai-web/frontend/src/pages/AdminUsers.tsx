@@ -10,7 +10,7 @@ import {
 import { ROLE_VI, SEX_VI, dateVi } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
-import { t as tr } from "../lib/i18n";
+import { t as tr, tServer } from "../lib/i18n";
 
 interface UserPage {
   items: User[];
@@ -128,7 +128,7 @@ export default function AdminUsers() {
         sub={data ? tr("{a} tài khoản · {d} bác sĩ · {p} bệnh nhân · {q} quản trị", { a: totalAll, d: data.counts.role.doctor ?? 0, p: data.counts.role.patient ?? 0, q: data.counts.role.admin ?? 0 }) : undefined}
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
-            <Icon name="plus" /> Thêm người dùng
+            <Icon name="plus" /> {tr("Thêm người dùng")}
           </Button>
         }
       />
@@ -181,7 +181,7 @@ export default function AdminUsers() {
                       <div className="user-cell">
                         <Avatar user={u} size={32} />
                         <div>
-                          <strong>{u.full_name}{u.id === me?.id && <span className="faint"> (bạn)</span>}</strong>
+                          <strong>{u.full_name}{u.id === me?.id && <span className="faint"> {tr("(bạn)")}</span>}</strong>
                           <span className="faint small">{u.email}</span>
                         </div>
                       </div>
@@ -191,12 +191,12 @@ export default function AdminUsers() {
                       {u.doctor_profile?.specialty && <div className="faint small">{u.doctor_profile.specialty}</div>}
                     </td>
                     <td><UserStatusBadge status={u.status} /></td>
-                    <td className="mono faint small">{u.last_login_at ? dateVi(u.last_login_at, true) : tr("Chưa đăng nhập")}</td>
+                    <td className="faint small">{u.last_login_at ? <span className="mono">{dateVi(u.last_login_at, true)}</span> : tr("Chưa đăng nhập")}</td>
                     <td className="mono faint small">{dateVi(u.created_at)}</td>
                     <td className="cell-actions" onClick={(e) => e.stopPropagation()}>
                       {u.status === "pending" ? (
                         <div className="row">
-                          <Button size="sm" variant="primary" busy={busy === `approve-${u.id}`} onClick={() => run(`approve-${u.id}`, () => api(`/admin/doctors/${u.id}/approve`, { method: "POST" }), `Đã duyệt ${u.full_name}`)}>
+                          <Button size="sm" variant="primary" busy={busy === `approve-${u.id}`} onClick={() => run(`approve-${u.id}`, () => api(`/admin/doctors/${u.id}/approve`, { method: "POST" }), tr("Đã duyệt {name}", { name: u.full_name }))}>
                             {tr("Duyệt")}
                           </Button>
                           <Button size="sm" onClick={() => setConfirm({ kind: "reject", user: u })}>{tr("Từ chối")}</Button>
@@ -261,7 +261,7 @@ export default function AdminUsers() {
         {confirm?.kind === "delete" && <p>{tr("Thông tin cá nhân của")} <strong>{confirm.user.full_name}</strong> {tr("bị xoá vĩnh viễn. Ca đã có kết luận được giữ ở dạng ẩn danh. Không hoàn tác được.")}</p>}
         {confirm?.kind === "lock" && <p><strong>{confirm.user.full_name}</strong> {tr("bị đăng xuất ngay và không đăng nhập được cho tới khi mở khoá.")}</p>}
         {confirm?.kind === "unlock" && <p><strong>{confirm.user.full_name}</strong> {tr("đăng nhập lại được.")}</p>}
-        {confirm?.kind === "reset" && <p>{tr("Mật khẩu cũ của")} <strong>{confirm.user.full_name}</strong> hết hiệu lực. Mật khẩu tạm chỉ hiện một lần; người dùng được nhắc đổi ở lần đăng nhập sau.</p>}
+        {confirm?.kind === "reset" && <p>{tr("Mật khẩu cũ của")} <strong>{confirm.user.full_name}</strong> {tr("hết hiệu lực. Mật khẩu tạm chỉ hiện một lần; người dùng được nhắc đổi ở lần đăng nhập sau.")}</p>}
         {confirm?.kind === "reject" && (
           <Field label={tr("Lý do (gửi cho người đăng ký)")}>
             <textarea className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Ví dụ: số chứng chỉ hành nghề không khớp")} autoFocus />
@@ -479,7 +479,7 @@ function EditUser({ id, isMe, onClose, onSaved, onAction }: { id: number; isMe: 
           <div className="danger-zone">
             <div>
               <strong>{tr("Quyền truy cập")}</strong>
-              <p className="muted small">{u.delete_blocker ? tr("Chưa xoá được: {reason}", { reason: tr(u.delete_blocker) }) : tr("Khoá để chặn đăng nhập tạm thời, xoá để ẩn danh hoá vĩnh viễn.")}</p>
+              <p className="muted small">{u.delete_blocker ? tr("Chưa xoá được: {reason}", { reason: tServer(u.delete_blocker) }) : tr("Khoá để chặn đăng nhập tạm thời, xoá để ẩn danh hoá vĩnh viễn.")}</p>
             </div>
             <div className="row">
               <Button size="sm" onClick={() => onAction("reset", u)}><Icon name="key" /> {tr("Mật khẩu tạm")}</Button>
@@ -490,7 +490,7 @@ function EditUser({ id, isMe, onClose, onSaved, onAction }: { id: number; isMe: 
               )}
               {!isMe && (
                 <Button size="sm" variant="danger" disabled={!!u.delete_blocker} onClick={() => onAction("delete", u)}>
-                  <Icon name="trash" /> Xoá
+                  <Icon name="trash" /> {tr("Xoá")}
                 </Button>
               )}
             </div>

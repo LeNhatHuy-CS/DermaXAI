@@ -3,14 +3,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { AIState, CaseItem, Explanation, Results, ReviewEntry } from "../api/types";
+import ConceptGuide, { StateName } from "../components/ConceptGuide";
 import { ExplainChart } from "../components/charts";
+import { gateAt, withMath } from "../components/math";
 import { AuthImage, Badge, Button, ChecklistMeter, Empty, ErrorBox, Icon, Lightbox, Modal, Panel, ProbBars, Spinner, StatusBadge, Tabs, useToast } from "../components/ui";
-import { CLASSES, CLASS_VI, CONCEPT_EN, CONCEPT_ORDER, LOCATION_VI, REVIEW_ACTION_VI, SEX_VI, SYMPTOM_VI, dateVi, signed } from "../i18n/vi";
+import { groupName } from "../i18n/concepts";
+import { CLASSES, CLASS_VI, CONCEPT_ORDER, LOCATION_VI, REVIEW_ACTION_VI, SEX_VI, SYMPTOM_VI, dateVi } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import CompareTab from "./exam/CompareTab";
 import ReportTab from "./exam/ReportTab";
 import { ConceptRow, explainSentence, orderedVerified, type Verified } from "./exam/common";
-import { t as tr } from "../lib/i18n";
+import { t as tr, tServer } from "../lib/i18n";
 
 type Tab = "exam" | "compare" | "report";
 
@@ -69,7 +72,7 @@ export default function ExamCase() {
               <span className="mono">{caseData.code}</span> · {p.full_name}
             </h1>
             <p className="muted small">
-              {[p.age != null ? tr("{n} tuổi", { n: p.age }) : null, p.sex ? SEX_VI[p.sex] : null, LOCATION_VI[caseData.lesion_location ?? ""], caseData.duration_text].filter(Boolean).join(" · ")}
+              {[p.age != null ? tr("{n} tuổi", { n: p.age }) : null, p.sex ? SEX_VI[p.sex] : null, ...(caseData.is_demo ? [] : [LOCATION_VI[caseData.lesion_location ?? ""], caseData.duration_text])].filter(Boolean).join(" · ")}
               {caseData.is_demo && <> · <span className="tag">{tr("Ca mẫu Derm7pt")}</span></>}
               {user?.role === "admin" && <> · <span className="tag">{tr("Quản trị: chỉ xem")}</span></>}
             </p>
@@ -133,6 +136,7 @@ function ExamTab({
   const [pair, setPair] = useState<{ target: string; rival: string } | null>(null);
   const [customEx, setCustomEx] = useState<Explanation | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const derm = [...(caseData.images ?? [])].reverse().find((i) => i.id === ai?.image_id) ?? [...(caseData.images ?? [])].reverse().find((i) => i.image_type === "dermoscopy");
@@ -155,6 +159,20 @@ function ExamTab({
       setUploading(false);
       setConfirmUpload(null);
       if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  /** Mở ca đang chờ từ thông báo thì nhận ca ngay tại đây, không phải quay lại danh sách. */
+  async function claim() {
+    setBusy(true);
+    try {
+      setCase(await api<CaseItem>(`/cases/${caseData.id}/claim`, { method: "POST" }));
+      toast(tr("Đã nhận ca {code}", { code: caseData.code }));
+    } catch (e) {
+      toast((e as Error).message, "error");
+      await reload();
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -217,7 +235,7 @@ function ExamTab({
         <dt>{tr("Triệu chứng")}</dt>
         <dd>{caseData.symptoms.length ? caseData.symptoms.map((s) => SYMPTOM_VI[s]).join(", ") : tr("Không ghi")}</dd>
         <dt>{tr("Mô tả")}</dt>
-        <dd>{caseData.patient_note || "—"}</dd>
+        <dd>{(caseData.is_demo ? tServer(caseData.patient_note ?? "") : caseData.patient_note) || "—"}</dd>
         {caseData.patient.medical_history && (
           <>
             <dt>{tr("Tiền sử")}</dt>
@@ -229,7 +247,7 @@ function ExamTab({
       </dl>
       {clinical.length > 0 && (
         <>
-          <div className="faint small" style={{ margin: "12px 0 6px" }}>Ảnh lâm sàng (chỉ tham khảo, không đưa vào AI)</div>
+          <div className="faint small" style={{ margin: "12px 0 6px" }}>{tr("Ảnh lâm sàng (chỉ tham khảo, không đưa vào AI)")}</div>
           <div className="thumbs">
             {clinical.map((im) => (
               <AuthImage key={im.id} path={`/images/${im.id}/thumbnail`} alt={tr("Ảnh lâm sàng")} className="thumb" onClick={() => setLightbox(`/images/${im.id}`)} />
@@ -254,8 +272,15 @@ function ExamTab({
               <Button variant="primary" busy={uploading} onClick={() => fileRef.current?.click()}>
                 {uploading ? tr("AI đang phân tích") : tr("Chọn ảnh soi da")}
               </Button>
+            ) : caseData.status === "pending" && !readOnly ? (
+              <>
+                <span className="faint small">{tr("Nhận ca trước khi tải ảnh.")}</span>
+                <Button variant="primary" busy={busy} onClick={claim}>
+                  {tr("Nhận ca")}
+                </Button>
+              </>
             ) : (
-              <span className="faint small">{caseData.status === "pending" ? tr("Nhận ca trước khi tải ảnh.") : tr("Không thể tải ảnh cho ca này.")}</span>
+              <span className="faint small">{tr("Không thể tải ảnh cho ca này.")}</span>
             )}
           </div>
         </Panel>
@@ -269,7 +294,8 @@ function ExamTab({
   const verified = ai.current_verified;
   const k = Object.keys(verified).length;
   const ex = customEx ?? ai.explanation;
-  const truth = ai.ground_truth;
+  const target = pair?.target ?? ex.target;
+  const rival = pair?.rival ?? ex.rival;
   const changedDx = ga.prediction !== initial.prediction;
 
   return (
@@ -295,7 +321,7 @@ function ExamTab({
               <div className="img-ph">{tr("Không có ảnh")}</div>
             )}
             <div className="derm-meta faint small">
-              {derm && `${derm.width} × ${derm.height} px`} {tr("· phân tích lúc")} {dateVi(ai.created_at, true)} · {ai.device ?? "?"}
+              {derm && `${derm.width} × ${derm.height} px`} {tr("· phân tích lúc")} {dateVi(ai.created_at, true)}
             </div>
           </Panel>
           {info}
@@ -303,10 +329,8 @@ function ExamTab({
 
         {/* Cột 2: gợi ý GA-ECBM và 7 nhóm khái niệm */}
         <div className="stack">
-          <Panel
-            title={tr("Gợi ý của GA-ECBM")}
-            actions={truth && <span className="tag" title={tr("Đáp án của ca mẫu Derm7pt")}>{tr("Đáp án:")} {truth.label}</span>}
-          >
+          {/* Đáp án của ca mẫu không hiện ở tab này, chỉ hiện ở tab So sánh mô hình (R-6). */}
+          <Panel title={tr("Gợi ý của GA-ECBM")}>
             <div className={`dx ${flash.has("__dx") ? "is-flash" : ""}`}>
               <div>
                 <div className="dx-name">{CLASS_VI[ga.prediction]}</div>
@@ -316,17 +340,20 @@ function ExamTab({
             </div>
             {changedDx && (
               <div className="notice notice-info small" style={{ margin: "12px 0" }}>
-                Sau khi xác minh {k} {tr("nhóm, gợi ý đổi từ")} {CLASS_VI[initial.prediction]} ({initial.prediction}) sang {CLASS_VI[ga.prediction]} ({ga.prediction}).
+                {tr("Sau khi xác minh {k} nhóm, gợi ý đổi từ {a} sang {b}.", {
+                  k,
+                  a: `${CLASS_VI[initial.prediction]} (${initial.prediction})`,
+                  b: `${CLASS_VI[ga.prediction]} (${ga.prediction})`,
+                })}
               </div>
             )}
             <div style={{ marginTop: 16 }}>
-              <ProbBars probabilities={ga.probabilities} highlight={truth?.label} />
+              <ProbBars probabilities={ga.probabilities} />
             </div>
             <div className="wk">
-              <span>Trọng số ảnh w(k)</span>
-              <span className="mono">
-                {ga.image_weight_w_k?.toFixed(3)} <span className="faint">(k = {k}/7)</span>
-              </span>
+              <span>{tr("Trọng số ảnh")}</span>
+              <span>{withMath("{w}", { w: gateAt(k, ga.image_weight_w_k ?? 1) })}</span>
+              <p className="faint small">{tr("Xác minh càng nhiều nhóm thì phần ảnh càng nhẹ.")}</p>
             </div>
           </Panel>
           <Panel
@@ -335,9 +362,12 @@ function ExamTab({
             actions={
               <>
                 {busy && <span className="spinner" aria-label={tr("Đang tính lại")} />}
+                <Button size="sm" variant="ghost" onClick={() => setShowGuide(true)}>
+                  <Icon name="book" size={14} /> {tr("Ý nghĩa")}
+                </Button>
                 {!readOnly && (
                   <Button size="sm" variant="ghost" disabled={busy || k === 0} onClick={() => setVerified({})}>
-                    <Icon name="reset" size={14} /> Đặt lại
+                    <Icon name="reset" size={14} /> {tr("Đặt lại")}
                   </Button>
                 )}
               </>
@@ -353,7 +383,6 @@ function ExamTab({
                   verifiedState={verified[g]}
                   disabled={readOnly || busy}
                   flash={flash.has(g)}
-                  truth={truth?.concepts[g]}
                   onChange={(state) => {
                     const next = { ...verified };
                     if (state === null) delete next[g];
@@ -365,47 +394,28 @@ function ExamTab({
             </div>
             <div className="concepts-foot">
               <span className="muted small">{tr("Đã xác minh")} {k}{tr("/7 nhóm. Nhóm chưa xem được GA-ECBM tự cập nhật theo các nhóm đã xác minh.")}</span>
-              {!readOnly && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy || k === 7}
-                  onClick={() => {
-                    const all: Verified = { ...verified };
-                    for (const g of CONCEPT_ORDER) if (all[g] === undefined && initial.concepts?.[g]) all[g] = initial.concepts[g].prediction;
-                    setVerified(all);
-                  }}
-                  title={tr("Xác nhận mọi nhóm chưa xem theo trạng thái AI đoán ban đầu")}
-                >
-                  {tr("Xác nhận phần còn lại")}
-                </Button>
-              )}
             </div>
           </Panel>
         </div>
 
         {/* Cột 3: vì sao */}
         <div className="stack">
-          <Panel title={tr("Vì sao (phân rã của GA-ECBM)")}>
-            <div className="spread" style={{ marginBottom: 12 }}>
-              <div className="row small">
-                <span className="muted">So</span>
-                <select className="select select-sm" value={pair?.target ?? ex.target} onChange={(e) => changePair(e.target.value, pair?.rival ?? ex.rival === e.target.value ? ex.target : ex.rival)}>
-                  {CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <span className="muted">{tr("với")}</span>
-                <select className="select select-sm" value={pair?.rival ?? ex.rival} onChange={(e) => changePair(pair?.target ?? ex.target, e.target.value)}>
-                  {CLASSES.filter((c) => c !== (pair?.target ?? ex.target)).map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-              <span className="mono small" title="log p(target) − log p(rival)">
-                log-odds {signed(ex.log_odds)}
-              </span>
+          <Panel title={tr("Vì sao GA-ECBM gợi ý như vậy")}>
+            <p className="muted small">{tr("Mỗi thanh là điểm của một yếu tố khi so hai lớp. Thanh càng dài thì yếu tố đó đẩy kết quả càng mạnh.")}</p>
+            <div className="row small" style={{ margin: "12px 0" }}>
+              <span className="muted">{tr("So")}</span>
+              <select className="select select-sm" value={target} aria-label={tr("Lớp thứ nhất")} onChange={(e) => changePair(e.target.value, e.target.value === rival ? target : rival)}>
+                {CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <span className="muted">{tr("với")}</span>
+              <select className="select select-sm" value={rival} aria-label={tr("Lớp thứ hai")} onChange={(e) => changePair(target, e.target.value)}>
+                {CLASSES.filter((c) => c !== target).map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </div>
-            <ExplainChart terms={ex.terms} target={ex.target} rival={ex.rival} />
+            <ExplainChart ex={ex} k={k} concepts={ga.concepts} />
             <p className="explain-text">{explainSentence(ex, ga.probabilities, k)}</p>
             <p className="faint small" style={{ marginTop: 8 }}>
-              {tr("Các phần cộng lại đúng bằng log-odds. Nhóm chưa xác minh vẫn đóng góp: mô hình cộng trên mọi trạng thái có thể của nhóm đó. Phần ảnh đã nhân w(k).")}
+              {tr("Nhóm chưa xác minh được tính trên mọi trạng thái có thể, không chỉ trạng thái AI đoán.")}
             </p>
           </Panel>
         </div>
@@ -414,7 +424,7 @@ function ExamTab({
       <div className="exam-foot">
         <span className="muted small">{tr("Gợi ý của AI chỉ để tham khảo. Bác sĩ chịu trách nhiệm kết luận.")}</span>
         <Button size="sm" variant="ghost" onClick={() => setShowHistory(true)}>
-          <Icon name="history" size={14} /> Lịch sử sửa khái niệm ({ai.history.length})
+          <Icon name="history" size={14} /> {tr("Lịch sử sửa khái niệm ({n})", { n: ai.history.length })}
         </Button>
       </div>
 
@@ -438,9 +448,11 @@ function ExamTab({
                 {ai.history.map((h) => (
                   <tr key={h.id}>
                     <td className="small">{dateVi(h.created_at, true)}</td>
-                    <td>{CONCEPT_EN[h.group]}</td>
-                    <td className="mono small">{h.ai_state}</td>
-                    <td className="mono small">{h.from ?? tr("chưa xem")} → {h.to ?? tr("chưa xem")}</td>
+                    <td>{groupName(h.group)}</td>
+                    <td className="small"><StateName group={h.group} state={h.ai_state} /></td>
+                    <td className="small">
+                      {h.from ? <StateName group={h.group} state={h.from} /> : tr("chưa xem")} → {h.to ? <StateName group={h.group} state={h.to} /> : tr("chưa xem")}
+                    </td>
                     <td>
                       <Badge tone={h.action === "confirm" ? "ok" : h.action === "correct" ? "accent" : "neutral"}>{REVIEW_ACTION_VI[h.action]}</Badge>
                     </td>
@@ -466,6 +478,7 @@ function ExamTab({
         <p>{tr("AI sẽ chạy lại trên ảnh mới và bảng khái niệm được đặt lại. Các lần sửa cũ vẫn còn trong lịch sử.")}</p>
       </Modal>
       <Lightbox path={lightbox} onClose={() => setLightbox(null)} />
+      <ConceptGuide open={showGuide} onClose={() => setShowGuide(false)} />
     </>
   );
 }

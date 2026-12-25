@@ -317,7 +317,7 @@ function SecuritySection({ toast }: { toast: Toast }) {
           <>
             <span />
             <Button onClick={() => setConfirmAll(true)}>
-              <Icon name="monitor" /> Đăng xuất mọi thiết bị khác
+              <Icon name="monitor" /> {tr("Đăng xuất mọi thiết bị khác")}
             </Button>
           </>
         }
@@ -343,7 +343,7 @@ function SecuritySection({ toast }: { toast: Toast }) {
                   <td>
                     <span className={a.action.includes("failed") || a.action.includes("locked") ? "text-danger" : ""}>{ACTIVITY_VI[a.action] ?? a.action}</span>
                   </td>
-                  <td className="num">{dateVi(a.created_at, true)}</td>
+                  <td className="small">{dateVi(a.created_at, true)}</td>
                   <td className="mono faint">{a.ip ?? "–"}</td>
                 </tr>
               ))}
@@ -441,7 +441,7 @@ function AccountSection({ user }: { user: User }) {
           <>
             <span />
             <Button variant="danger" onClick={() => setOpen(true)}>
-              <Icon name="trash" /> Xoá tài khoản
+              <Icon name="trash" /> {tr("Xoá tài khoản")}
             </Button>
           </>
         }
@@ -499,7 +499,7 @@ function AppearanceSection() {
           ))}
         </div>
       </Section>
-      <Section title={tr("Ngôn ngữ")} sub={tr("Trang sẽ tải lại để đổi ngôn ngữ. Thuật ngữ của thang 7 điểm giữ tiếng Anh.")}>
+      <Section title={tr("Ngôn ngữ")} sub={tr("Trang sẽ tải lại để đổi ngôn ngữ. Ở bản tiếng Việt, tiêu chí của thang 7 điểm luôn ghi kèm tên gốc tiếng Anh.")}>
         <div className="seg-group" role="radiogroup" aria-label={tr("Ngôn ngữ")}>
           <button role="radio" aria-checked={lang === "vi"} className={lang === "vi" ? "is-on" : ""} onClick={() => setLang("vi")}>Tiếng Việt</button>
           <button role="radio" aria-checked={lang === "en"} className={lang === "en" ? "is-on" : ""} onClick={() => setLang("en")}>English</button>

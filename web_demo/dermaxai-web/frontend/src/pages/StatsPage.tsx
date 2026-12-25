@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { BarList } from "../components/charts";
 import { Empty, ErrorBox, PageHeader, Panel, Spinner } from "../components/ui";
-import { CASE_STATUS_VI, CLASS_VI, CONCEPT_EN, pct } from "../i18n/vi";
+import { groupName } from "../i18n/concepts";
+import { CASE_STATUS_VI, CLASS_VI, pct } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
 import { t as tr } from "../lib/i18n";
@@ -52,7 +53,7 @@ export default function StatsPage() {
               </select>
             )}
             <label className="check">
-              <input type="checkbox" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} /> Tính cả ca mẫu
+              <input type="checkbox" checked={includeDemo} onChange={(e) => setIncludeDemo(e.target.checked)} /> {tr("Tính cả ca mẫu")}
             </label>
           </div>
         }
@@ -101,7 +102,7 @@ export default function StatsPage() {
                 </Panel>
                 <Panel title={tr("Tỉ lệ xác nhận đúng trạng thái AI đoán, theo nhóm")}>
                   <BarList
-                    rows={a.concepts.map((c) => ({ label: CONCEPT_EN[c.group], value: c.rate, note: tr("{a} xác nhận · {b} sửa", { a: c.confirm, b: c.correct }) }))}
+                    rows={a.concepts.map((c) => ({ label: groupName(c.group), value: c.rate, note: tr("{a} xác nhận · {b} sửa", { a: c.confirm, b: c.correct }) }))}
                   />
                 </Panel>
               </div>

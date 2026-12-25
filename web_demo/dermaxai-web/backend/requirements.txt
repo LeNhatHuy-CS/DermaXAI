@@ -1,0 +1,19 @@
+# Mọi thư viện Python để chạy web: máy chủ FastAPI và gói mô hình (PyTorch).
+# Trong thư mục web_demo/:  pip install -r dermaxai-web/backend/requirements.txt
+# Đã kiểm tra với Python 3.12: fastapi 0.168, uvicorn 0.58, sqlalchemy 2.1, pydantic 2.14, bcrypt 5.1, pyjwt 2.15,
+# python-multipart 0.0.37, httpx 0.29, pytest 9.2.
+-r ../../requirements.txt
+
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+sqlalchemy>=2.0,<3
+pydantic>=2.7,<3
+bcrypt>=4.1,<6
+pyjwt>=2.8,<3
+# Nhận tệp tải lên
+python-multipart>=0.0.9,<1
+# scripts/seed_demo.py và các test gọi API qua TestClient
+httpx>=0.27,<1
+
+# Chỉ cần khi chạy test
+pytest>=8,<10

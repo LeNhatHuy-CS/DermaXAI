@@ -1,5 +1,5 @@
 // Gọi API /api/v1 kèm JWT. Lỗi backend có dạng {"error": {"code", "message"}} -> ném ApiError.
-import { t } from "../lib/i18n";
+import { t, tServer } from "../lib/i18n";
 
 const TOKEN_KEY = "dermaxai.token";
 
@@ -66,7 +66,7 @@ export async function api<T = any>(path: string, opts: Options = {}): Promise<T>
   if (!res.ok) {
     const err = data?.error ?? {};
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
-    throw new ApiError(res.status, err.code ?? "ERROR", err.message ? t(err.message) : t("Lỗi {n}", { n: res.status }));
+    throw new ApiError(res.status, err.code ?? "ERROR", err.message ? tServer(err.message) : t("Lỗi {n}", { n: res.status }));
   }
   return data as T;
 }

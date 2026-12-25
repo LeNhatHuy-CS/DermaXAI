@@ -6,7 +6,7 @@ import { Button, Empty, ErrorBox, PageHeader, Panel, Spinner } from "../componen
 import { dateVi } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
-import { t as tr } from "../lib/i18n";
+import { t as tr, tServer } from "../lib/i18n";
 
 export default function Notifications() {
   const { user } = useAuth();
@@ -43,8 +43,8 @@ export default function Notifications() {
                 <button className={`notif ${n.is_read ? "" : "is-unread"}`} onClick={() => open(n)}>
                   <span className="notif-dot" aria-hidden />
                   <span className="notif-body">
-                    <strong>{n.title}</strong>
-                    {n.body && <span className="muted small">{n.body}</span>}
+                    <strong>{tServer(n.title)}</strong>
+                    {n.body && <span className="muted small">{tServer(n.body)}</span>}
                   </span>
                   <span className="faint small">{dateVi(n.created_at, true)}</span>
                 </button>

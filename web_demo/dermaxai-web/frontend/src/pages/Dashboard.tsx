@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
+import { Logo } from "../components/Layout";
 import { Button, ErrorBox, Icon, Spinner, StatusBadge, type IconName } from "../components/ui";
-import { CASE_STATUS_VI, ROLE_VI, dateVi } from "../i18n/vi";
+import { ROLE_VI, caseStatus, dateVi } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
 import { locale, t as tr } from "../lib/i18n";
@@ -61,7 +62,7 @@ function CountUp({ value, delay = 0, pad = 1 }: { value: number; delay?: number;
   return <span className="scramble">{useScramble(text, delay)}</span>;
 }
 
-/** Màn mở đầu: nền tối, logo hiện ra, rồi một vòng sáng mở rộng từ giữa để lộ trang (chỉ chạy lần đầu vào trang). */
+/** Màn mở đầu: nền xanh nối tiếp trang đăng nhập, logo hiện ra, rồi một vòng sáng mở rộng từ giữa để lộ trang (chỉ chạy lần đầu vào trang). */
 let introPlayed = false;
 const initials = (names: string[]) =>
   [...new Set(names)].map((n) => n.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean)).map((w) => ((w.at(-2)?.[0] ?? "") + (w.at(-1)?.[0] ?? "")).toUpperCase());
@@ -84,7 +85,7 @@ function DashIntro() {
   return createPortal(
     <div className="dash-intro" aria-hidden>
       <div className="dash-intro-logo">
-        <img src={`${import.meta.env.BASE_URL}favicon.svg`} width={44} height={44} alt="" />
+        <Logo size={64} />
         <b>DermaXAI</b>
       </div>
     </div>,
@@ -166,6 +167,9 @@ function Kpi({ icon, tone, value, label, series, hint }: { icon: IconName; tone?
   );
 }
 
+/** Ngày theo giờ máy dạng YYYY-MM-DD (toISOString đổi sang UTC nên lùi mất một ngày ở Việt Nam). */
+const localIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 function Week({ today, agenda }: { today: string; agenda: Dash["agenda"] }) {
   const t = new Date(today + "T00:00:00");
   const monday = new Date(t);
@@ -174,7 +178,7 @@ function Week({ today, agenda }: { today: string; agenda: Dash["agenda"] }) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const iso = localIso(d);
     return { iso, day: d.getDate(), wd: fmt.format(d), event: agenda.some((a) => a.date === iso) };
   });
   return (
@@ -240,7 +244,11 @@ export default function Dashboard() {
   const secondary =
     role === "patient" ? { to: "/patient/record", label: tr("Hồ sơ của tôi") } : { to: "/records", label: tr("Hồ sơ bệnh án") };
 
-  const statusOrder = ["pending", "assigned", "analyzed", "reviewing", "finalized", "cancelled"];
+  const patient = role === "patient";
+  // Với bệnh nhân, "AI đã phân tích" và "Đang đánh giá" cùng là "Đang khám" nên cộng chung một phần.
+  const statusParts = (patient ? ["pending", "assigned", "reviewing", "finalized", "cancelled"] : ["pending", "assigned", "analyzed", "reviewing", "finalized", "cancelled"])
+    .map((s) => ({ s, n: (data.counts[s] ?? 0) + (patient && s === "reviewing" ? data.counts.analyzed ?? 0 : 0) }))
+    .filter((part) => part.n > 0);
   const total = Math.max(1, data.total);
   const maxBar = Math.max(1, ...data.series.created);
   const wd = new Intl.DateTimeFormat(locale(), { day: "numeric" });
@@ -307,7 +315,6 @@ export default function Dashboard() {
               {data.agenda.slice(0, 4).map((a, i) => (
                 <li key={i} className={`t-${a.kind}`}>
                   <Link to={a.to}>
-                    <span />
                     <span>
                       <strong className="fw-500">{a.title}</strong>
                       <div className="faint small mono">{a.sub}</div>
@@ -355,7 +362,7 @@ export default function Dashboard() {
               const d = new Date(data.today + "T00:00:00");
               d.setDate(d.getDate() - (data.days - 1 - i));
               return (
-                <div key={i} title={`${dateVi(d.toISOString().slice(0, 10))}: ${v}`}>
+                <div key={i} title={`${dateVi(localIso(d))}: ${v}`}>
                   <i className={v === 0 ? "is-zero" : ""} style={{ height: `${Math.max(4, (v / maxBar) * 100)}%`, animationDelay: `${0.3 + i * 0.04}s` }} />
                   <span>{wd.format(d)}</span>
                 </div>
@@ -363,19 +370,17 @@ export default function Dashboard() {
             })}
           </div>
           <div className="status-split" aria-hidden>
-            {statusOrder.map((s, i) =>
-              data.counts[s] ? <i key={s} style={{ width: `${(100 * data.counts[s]) / total}%`, background: STATUS_COLOR[s], animationDelay: `${0.4 + i * 0.08}s` }} /> : null,
-            )}
+            {statusParts.map(({ s, n }, i) => (
+              <i key={s} style={{ width: `${(100 * n) / total}%`, background: STATUS_COLOR[s], animationDelay: `${0.4 + i * 0.08}s` }} />
+            ))}
           </div>
           <div className="legend">
-            {statusOrder
-              .filter((s) => data.counts[s])
-              .map((s) => (
-                <span key={s}>
-                  <i style={{ background: STATUS_COLOR[s] }} />
-                  {CASE_STATUS_VI[s]} · {data.counts[s]}
-                </span>
-              ))}
+            {statusParts.map(({ s, n }) => (
+              <span key={s}>
+                <i style={{ background: STATUS_COLOR[s] }} />
+                {caseStatus(s, patient)} · {n}
+              </span>
+            ))}
           </div>
         </section>
 
@@ -399,7 +404,7 @@ export default function Dashboard() {
                     <span style={{ flex: 1, minWidth: 0 }} className="small muted">
                       {role === "patient" ? dateVi(c.created_at) : c.patient_name}
                     </span>
-                    <StatusBadge status={c.status} />
+                    <StatusBadge status={c.status} patient={patient} />
                   </Link>
                 </li>
               ))}

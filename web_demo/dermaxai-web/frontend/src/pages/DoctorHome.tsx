@@ -5,12 +5,15 @@ import type { CaseItem, Page } from "../api/types";
 import { Badge, Button, ChecklistMeter, Empty, ErrorBox, PageHeader, Pager, Panel, Spinner, StatusBadge, Tabs, useToast } from "../components/ui";
 import { CASE_STATUS_VI, CLASS_SHORT_VI, LOCATION_VI, SYMPTOM_VI, dateVi } from "../i18n/vi";
 import ExportCases from "../components/ExportCases";
+import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
 import { t as tr } from "../lib/i18n";
 
 type Scope = "mine" | "pool";
 
 export default function DoctorHome() {
+  const { user } = useAuth();
+  const samples = user?.demo_mode !== false;
   const navigate = useNavigate();
   const [scope, setScope] = useState<Scope>("mine");
   const [status, setStatus] = useState("");
@@ -46,9 +49,11 @@ export default function DoctorHome() {
         actions={
           <>
             <ExportCases onError={(m) => toast(m, "error")} />
-            <Link to="/demo-cases" className="btn btn-secondary btn-md">
-              {tr("Tạo ca mẫu Derm7pt")}
-            </Link>
+            {samples && (
+              <Link to="/demo-cases" className="btn btn-secondary btn-md">
+                {tr("Tạo ca mẫu Derm7pt")}
+              </Link>
+            )}
           </>
         }
       />
@@ -105,7 +110,7 @@ export default function DoctorHome() {
           <div style={{ padding: 16 }}><ErrorBox message={error} onRetry={reload} /></div>
         ) : !data || data.items.length === 0 ? (
           <Empty title={scope === "pool" ? tr("Không có ca nào đang chờ") : tr("Chưa có ca nào")}>
-            {scope === "pool" ? tr("Ca mới của bệnh nhân sẽ hiện ở đây.") : tr("Nhận ca ở tab Ca chờ, hoặc tạo ca mẫu từ Derm7pt.")}
+            {scope === "pool" ? tr("Ca mới của bệnh nhân sẽ hiện ở đây.") : samples ? tr("Nhận ca ở tab Ca chờ, hoặc tạo ca mẫu từ Derm7pt.") : tr("Nhận ca ở tab Ca chờ.")}
           </Empty>
         ) : (
           <div className="table-wrap">
@@ -148,7 +153,7 @@ export default function DoctorHome() {
                       <td>{c.ai_suggestion ? <span><span className="mono">{c.ai_suggestion}</span> <span className="faint small">{CLASS_SHORT_VI[c.ai_suggestion]}</span></span> : <span className="faint">—</span>}</td>
                     )}
                     {scope === "mine" && <td>{c.ai_suggestion ? <ChecklistMeter verified={c.verified_count ?? 0} size="sm" /> : <span className="faint">—</span>}</td>}
-                    <td style={{ textAlign: "right" }}>
+                    <td className="cell-end">
                       {scope === "pool" ? (
                         <Button size="sm" variant="primary" busy={claiming === c.id} onClick={(e) => { e.stopPropagation(); claim(c); }}>
                           {tr("Nhận ca")}

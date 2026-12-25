@@ -45,6 +45,9 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+Lệnh trên chỉ cài phần mô hình. Để chạy cả web thì cài `dermaxai-web/backend/requirements.txt` (đã gồm phần này), xem
+`dermaxai-web/README.md`.
+
 Không cần GPU: chạy được trên CPU, có GPU NVIDIA (CUDA) hoặc Mac (MPS) thì nhanh hơn. Thiết bị được chọn tự động.
 
 ## 4. Kiểm tra gói
@@ -53,7 +56,7 @@ Không cần GPU: chạy được trên CPU, có GPU NVIDIA (CUDA) hoặc Mac (M
 python check_kit.py                  # hoặc: python check_kit.py --data /duong/dan/toi/Derm7pt
 ```
 
-Kết quả phải là `ĐẠT` cho cả 4 mô hình. Trên máy của Huy (Mac, MPS) sai lệch lớn nhất khoảng 1e-6. Nếu `KHÔNG ĐẠT`,
+Kết quả phải là `ĐẠT` cho cả 4 mô hình. Trên máy phát triển (Mac, MPS) sai lệch lớn nhất khoảng 1e-6. Nếu `KHÔNG ĐẠT`,
 kiểm tra lại phiên bản thư viện và đã giải nén đúng `release_v0` chưa.
 
 Chạy thử một ảnh:
@@ -132,7 +135,7 @@ nghiêng về lớp dự đoán. Có thể truyền `target=` và `rival=` để
 
 ## 6. Web nên có gì (gợi ý)
 
-Thầy hướng dẫn hỏi đúng hai câu: web làm gì, và bác sĩ can thiệp thế nào. Một luồng tối thiểu trả lời được cả hai:
+Web cần trả lời được hai câu: web làm gì, và bác sĩ can thiệp thế nào. Một luồng tối thiểu trả lời được cả hai:
 
 1. **Chọn ảnh:** tải ảnh lên, hoặc chọn một ca validation mẫu (từ `load_validation_cases`, có sẵn đáp án khái niệm).
 2. **Kết quả:** 5 lớp với xác suất của GA-ECBM; các mô hình khác để so sánh.
@@ -145,17 +148,18 @@ Thầy hướng dẫn hỏi đúng hai câu: web làm gì, và bác sĩ can thi�
 ## 7. Ghi trên web cho đúng với kết quả
 
 - Đây là bản demo nghiên cứu, **không dùng để chẩn đoán thật**.
-- Theo chương Derm7pt của khoá luận (tập test, 5 seed, sửa 1–3 nhóm): khi sửa khái niệm, GA-ECBM biến 2.1% số ca từ
-  đúng thành sai, ECBM 34.5%, CBM 10.2%. Nhưng mức tăng độ chính xác của GA-ECBM chỉ +0.4 ± 0.6 điểm.
-- Vì vậy nên viết: "sửa khái niệm với GA-ECBM an toàn, hiếm khi làm hỏng một dự đoán đúng". **Không viết** "sửa khái niệm
-  giúp chẩn đoán chính xác hơn".
+- Theo chương Derm7pt của khoá luận (tập test, 5 seed, sửa 1–3 nhóm): khi sửa khái niệm, GA-ECBM biến 2.1% tổng số ca từ
+  đúng thành sai, ECBM 34.5%, CBM 10.2%. Nhưng mức tăng độ chính xác của GA-ECBM chỉ +0.4 ± 0.6 điểm. Sửa càng nhiều
+  nhóm thì tỉ lệ này càng tăng: 7.9% khi sửa cả 7 nhóm.
+- Vì vậy nên viết: "sửa 1–3 khái niệm với GA-ECBM an toàn, hiếm khi làm hỏng một dự đoán đúng". **Không viết** "sửa khái
+  niệm giúp chẩn đoán chính xác hơn", cũng **không viết** "2.1% số ca đang đúng" (mẫu số là mọi ca, không phải các ca đúng).
 - Gói dùng một seed (42), nên kết quả trên từng ca có thể khác trung bình 5 seed trong khoá luận.
 
 ## 8. Dữ liệu và bản quyền
 
 - Không đưa ảnh Derm7pt lên GitHub, lên web công khai hay gửi cho người khác. Chạy web trên máy (localhost) cho buổi
   bảo vệ thì dùng ca mẫu được. Nếu đưa web lên mạng, chỉ cho người dùng tải ảnh của chính họ, không kèm ảnh Derm7pt.
-- Không đưa các file trong `checkpoints/` lên repo công khai; cần thì hỏi Huy.
+- Không đưa các file trong `checkpoints/` lên repo công khai; cần thì liên hệ tác giả.
 - Nguồn dữ liệu: J. Kawahara, S. Daneshvar, G. Argenziano, G. Hamarneh, "Seven-Point Checklist and Skin Lesion
   Classification Using Multitask Multimodal Neural Nets", IEEE Journal of Biomedical and Health Informatics, 2019.
   Quyền với ảnh thuộc Dr. Giuseppe Argenziano.
@@ -174,5 +178,5 @@ Thầy hướng dẫn hỏi đúng hai câu: web làm gì, và bác sĩ can thi�
   hơi khác số trong khoá luận.
 - **Joint CBM:** nhóm đã xác minh được thay logit bằng phân vị 95 (trạng thái đúng) và 5 (trạng thái khác), theo mã của
   Koh và cộng sự (2020); phân vị lấy trên validation, lưu ở `checkpoints/cbm_replacement_seed42.json`.
-- Thời gian đo trên máy của Huy: `analyze()` cả 4 mô hình khoảng 0.2 giây (GPU Mac) hoặc 1 giây (CPU) sau lần chạy
+- Thời gian đo trên máy phát triển: `analyze()` cả 4 mô hình khoảng 0.2 giây (GPU Mac) hoặc 1 giây (CPU) sau lần chạy
   đầu; `intervene()` khoảng 0.01 giây; `sweep()` 7 bước khoảng 0.1 giây.

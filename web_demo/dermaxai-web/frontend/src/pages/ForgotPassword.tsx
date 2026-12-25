@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api/client";
 import { Button, Field, PasswordInput, PasswordMeter, Spinner, passwordScore } from "../components/ui";
 import { AuthShell } from "./Login";
-import { t as tr } from "../lib/i18n";
+import { t as tr, tServer } from "../lib/i18n";
 
 export function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -29,17 +29,15 @@ export function ForgotPassword() {
     <AuthShell>
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-title">
-          <h1>
-            {tr("Quên")} <span className="hl">{tr("mật khẩu")}</span>
-          </h1>
+          <h1>{tr("Quên mật khẩu")}</h1>
           <p className="muted">{tr("Nhập email đã đăng ký. Liên kết đặt lại có hiệu lực 30 phút và chỉ dùng được một lần.")}</p>
         </div>
         {sent ? (
           <>
-            <div className="notice notice-ok">{sent.message}</div>
+            <div className="notice notice-ok">{tServer(sent.message)}</div>
             {sent.demo_reset_url ? (
               <div className="notice notice-info">
-                Bản demo chưa nối máy chủ email nên liên kết hiện ngay tại đây: <Link to={sent.demo_reset_url}>{tr("Đặt lại mật khẩu")}</Link>
+                {tr("Bản demo chưa nối máy chủ email nên liên kết hiện ngay tại đây:")} <Link to={sent.demo_reset_url}>{tr("Đặt lại mật khẩu")}</Link>
               </div>
             ) : (
               <p className="muted small">{tr("Bản demo chưa nối máy chủ email. Quản trị viên xem liên kết trong nhật ký máy chủ, hoặc cấp mật khẩu tạm cho bạn.")}</p>
@@ -108,7 +106,9 @@ export function ResetPassword() {
         ) : check.error ? (
           <>
             <div className="notice notice-danger">{check.error}</div>
-            <Link to="/forgot-password">{tr("Yêu cầu liên kết mới")}</Link>
+            <Link to="/forgot-password" className="btn btn-primary btn-md">
+              {tr("Yêu cầu liên kết mới")}
+            </Link>
           </>
         ) : (
           <>

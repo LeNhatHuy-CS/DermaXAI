@@ -5,7 +5,7 @@ import ThemeSwitch from "./ThemeSwitch";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useImage } from "../lib/hooks";
 import { getLang, setLang } from "../lib/prefs";
-import { CASE_STATUS_VI, CLASS_SHORT_VI, CLASSES, CONCEPT_ORDER, USER_STATUS_VI, pct } from "../i18n/vi";
+import { CLASS_SHORT_VI, CLASSES, CONCEPT_ORDER, USER_STATUS_VI, caseStatus, pct } from "../i18n/vi";
 import { t as tr } from "../lib/i18n";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-solid";
@@ -43,8 +43,8 @@ const STATUS_TONE: Record<string, "neutral" | "info" | "ok" | "warn" | "danger" 
   cancelled: "neutral",
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{CASE_STATUS_VI[status] ?? status}</Badge>;
+export function StatusBadge({ status, patient = false }: { status: string; patient?: boolean }) {
+  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{caseStatus(status, patient)}</Badge>;
 }
 
 export function UserStatusBadge({ status }: { status: string }) {
@@ -199,7 +199,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
   return (
     <div className="tabs" role="tablist">
       {items.map((it) => (
-        <button key={it.value} role="tab" aria-selected={value === it.value} className={`tab ${value === it.value ? "is-active" : ""}`} onClick={() => onChange(it.value)}>
+        <button key={it.value} type="button" role="tab" aria-selected={value === it.value} className={`tab ${value === it.value ? "is-active" : ""}`} onClick={() => onChange(it.value)}>
           {it.label}
         </button>
       ))}
@@ -219,7 +219,7 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
         {tr("Trang {page}/{pages} · {total} dòng", { page, pages, total })}
       </span>
       <Button size="sm" variant="ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-        Sau
+        {tr("Sau")}
       </Button>
     </div>
   );
@@ -343,6 +343,16 @@ export function LangToggle() {
     <button className="lang-btn" title={tr("Đổi ngôn ngữ")} aria-label={tr("Đổi ngôn ngữ")} onClick={() => setLang(lang === "vi" ? "en" : "vi")}>
       <Icon name="globe" size={14} /> {lang === "vi" ? "EN" : "VI"}
     </button>
+  );
+}
+
+/** Hai đường cong trắng mảnh trên dải xanh (trang giới thiệu, đăng nhập). */
+export function HeroArcs() {
+  return (
+    <svg className="ym-hero-arcs" viewBox="0 0 600 520" aria-hidden>
+      <path d="M190 20 C 60 160, 60 360, 190 500" />
+      <path d="M250 60 C 150 180, 150 340, 250 460" />
+    </svg>
   );
 }
 

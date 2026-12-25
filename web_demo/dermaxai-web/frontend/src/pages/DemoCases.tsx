@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import type { CaseItem } from "../api/types";
+import { StateName } from "../components/ConceptGuide";
 import { AuthImage, Badge, Button, Empty, ErrorBox, Field, Modal, PageHeader, Panel, Spinner, useToast } from "../components/ui";
-import { CLASSES, CLASS_VI, CONCEPT_EN, CONCEPT_ORDER } from "../i18n/vi";
+import { groupName } from "../i18n/concepts";
+import { CLASSES, CLASS_VI, CONCEPT_ORDER } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/hooks";
 import { t as tr } from "../lib/i18n";
@@ -70,19 +72,19 @@ export default function DemoCases() {
       <div className="notice notice-warn" style={{ marginBottom: 16 }}>
         {tr("Ảnh Derm7pt chỉ dùng trên máy chạy demo. Không đưa ảnh lên mạng công khai. Tắt chức năng này bằng DEMO_MODE=false.")}
       </div>
-      <div className="toolbar">
-        <div className="chips">
-          <button className={`chip ${label === "" ? "is-on" : ""}`} onClick={() => setLabel("")}>
-            Tất cả <span className="mono faint small">{list.data?.total ?? ""}</span>
-          </button>
-          {CLASSES.map((c) => (
-            <button key={c} className={`chip ${label === c ? "is-on" : ""}`} onClick={() => setLabel(c)}>
-              {CLASS_VI[c]} <span className="mono faint small">{counts[c] ?? 0}</span>
-            </button>
-          ))}
-        </div>
-      </div>
       <Panel flush>
+        <div className="toolbar">
+          <div className="chips">
+            <button className={`chip ${label === "" ? "is-on" : ""}`} onClick={() => setLabel("")}>
+              {tr("Tất cả")} <span className="mono faint small">{list.data?.total ?? ""}</span>
+            </button>
+            {CLASSES.map((c) => (
+              <button key={c} className={`chip ${label === c ? "is-on" : ""}`} onClick={() => setLabel(c)}>
+                {CLASS_VI[c]} <span className="mono faint small">{counts[c] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         {list.loading && !list.data ? (
           <Spinner />
         ) : items.length === 0 ? (
@@ -95,7 +97,7 @@ export default function DemoCases() {
                   <th>{tr("Ảnh")}</th>
                   <th>{tr("Mã nguồn")}</th>
                   <th>{tr("Đáp án")}</th>
-                  <th>{tr("Khái niệm khác absent")}</th>
+                  <th>{tr("Dấu hiệu có trên ảnh")}</th>
                   <th>{tr("Đã có ca")}</th>
                   <th />
                 </tr>
@@ -106,9 +108,9 @@ export default function DemoCases() {
                     <td>
                       <AuthImage path={`/demo/cases/${i.source_index}/thumbnail`} alt={tr("Ca mẫu {n}", { n: i.source_index })} className="thumb" />
                     </td>
-                    <td className="mono">
-                      #{i.source_index}
-                      {i.suggested && <div><Badge tone="accent">{tr("Gợi ý cho buổi bảo vệ")}</Badge></div>}
+                    <td>
+                      <span className="mono">#{i.source_index}</span>
+                      {i.suggested && <div><Badge tone="accent">{tr("Ca minh hoạ")}</Badge></div>}
                     </td>
                     <td>
                       <span className="mono">{i.label}</span> {CLASS_VI[i.label]}
@@ -116,12 +118,12 @@ export default function DemoCases() {
                     </td>
                     <td className="small">
                       {CONCEPT_ORDER.filter((g) => i.concepts[g] !== "absent").map((g) => (
-                        <div key={g}>{CONCEPT_EN[g]}: <span className="mono">{i.concepts[g]}</span></div>
+                        <div key={g}>{groupName(g)}: <StateName group={g} state={i.concepts[g]} /></div>
                       ))}
-                      {i.non_absent === 0 && <span className="faint">{tr("Cả 7 nhóm absent")}</span>}
+                      {i.non_absent === 0 && <span className="faint">{tr("Không có dấu hiệu nào trong 7 nhóm")}</span>}
                     </td>
                     <td className="mono small">{i.existing_case ?? "—"}</td>
-                    <td className="num">
+                    <td className="cell-end">
                       <Button size="sm" onClick={() => { setPick(i); setPatientId(String(patients.data?.[0]?.id ?? "")); }}>
                         {tr("Tạo ca")}
                       </Button>
@@ -171,7 +173,7 @@ export default function DemoCases() {
       </Modal>
       {node}
       <p className="faint small" style={{ marginTop: 12 }}>
-        Xem các ca đã tạo ở <Link to={user?.role === "admin" ? "/admin/cases" : "/doctor"}>{tr("danh sách ca")}</Link>.
+        {tr("Xem các ca đã tạo ở")} <Link to={user?.role === "admin" ? "/admin/cases" : "/doctor"}>{tr("danh sách ca")}</Link>.
       </p>
     </main>
   );

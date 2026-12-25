@@ -41,23 +41,23 @@ export default function AdminCases() {
   return (
     <main className="main">
       <PageHeader title={tr("Quản lý ca")} sub={tr("Mọi ca trong hệ thống. Quản trị viên chỉ xem nội dung khám, không sửa khái niệm hay ký kết luận.")} actions={<ExportCases onError={(m) => toast(m, "error")} />} />
-      <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setQuery(q); setPage(1); }}>
-        <input className="input" placeholder={tr("Mã ca hoặc tên bệnh nhân")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          <option value="">{tr("Mọi trạng thái")}</option>
-          {Object.entries(CASE_STATUS_VI).map(([k, v]) => (
-            <option key={k} value={k}>{v} {counts[k] != null ? `(${counts[k]})` : ""}</option>
-          ))}
-        </select>
-        <select className="select" value={demo} onChange={(e) => { setDemo(e.target.value); setPage(1); }}>
-          <option value="">{tr("Ca thật và ca mẫu")}</option>
-          <option value="false">{tr("Chỉ ca thật")}</option>
-          <option value="true">{tr("Chỉ ca mẫu")}</option>
-        </select>
-        <Button type="submit">{tr("Tìm")}</Button>
-      </form>
       {error && <ErrorBox message={error} onRetry={reload} />}
       <Panel flush>
+        <form className="toolbar" onSubmit={(e) => { e.preventDefault(); setQuery(q); setPage(1); }}>
+          <input className="input" placeholder={tr("Mã ca hoặc tên bệnh nhân")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className="select select-auto" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            <option value="">{tr("Mọi trạng thái")}</option>
+            {Object.entries(CASE_STATUS_VI).map(([k, v]) => (
+              <option key={k} value={k}>{v} {counts[k] != null ? `(${counts[k]})` : ""}</option>
+            ))}
+          </select>
+          <select className="select select-auto" value={demo} onChange={(e) => { setDemo(e.target.value); setPage(1); }}>
+            <option value="">{tr("Ca thật và ca mẫu")}</option>
+            <option value="false">{tr("Chỉ ca thật")}</option>
+            <option value="true">{tr("Chỉ ca mẫu")}</option>
+          </select>
+          <Button type="submit">{tr("Tìm")}</Button>
+        </form>
         {loading && !data ? (
           <Spinner />
         ) : !data || data.items.length === 0 ? (
@@ -90,10 +90,10 @@ export default function AdminCases() {
                     <td className="mono small">{c.ai_suggestion ?? "—"}</td>
                     <td>{c.verified_count != null && c.ai_suggestion ? <ChecklistMeter verified={c.verified_count} size="sm" /> : <span className="faint">—</span>}</td>
                     <td className="small">{dateVi(c.created_at)}</td>
-                    <td className="num">
+                    <td className="cell-end">
                       {["pending", "assigned", "analyzed", "reviewing"].includes(c.status) && (
                         <Button size="sm" variant="ghost" onClick={() => { setAssigning(c); setDoctorId(String(c.doctor?.id ?? "")); }}>
-                          {c.doctor ? tr("Chuyển ca") : "Giao ca"}
+                          {c.doctor ? tr("Chuyển ca") : tr("Giao ca")}
                         </Button>
                       )}
                     </td>

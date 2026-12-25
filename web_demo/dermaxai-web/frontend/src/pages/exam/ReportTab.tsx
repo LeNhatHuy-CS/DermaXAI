@@ -2,8 +2,10 @@
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { AIState, CaseItem, Report } from "../../api/types";
+import { StateName } from "../../components/ConceptGuide";
 import { Badge, Button, Empty, Field, Modal, Panel } from "../../components/ui";
-import { CLASSES, CLASS_VI, CONCEPT_EN, dateVi } from "../../i18n/vi";
+import { groupName } from "../../i18n/concepts";
+import { CLASSES, CLASS_VI, dateVi } from "../../i18n/vi";
 import { t as tr } from "../../lib/i18n";
 
 export default function ReportTab({
@@ -100,7 +102,7 @@ export default function ReportTab({
               <dd>
                 {Object.entries(ai.current_verified).map(([g, s]) => (
                   <div key={g} className="small">
-                    {CONCEPT_EN[g]}: <span className="mono">{s}</span>
+                    {groupName(g)}: <StateName group={g} state={s} />
                   </div>
                 ))}
               </dd>
@@ -124,7 +126,7 @@ export default function ReportTab({
                 >
                   {CLASS_VI[c]}
                   {c !== "OTHER" && <span className="mono faint small">{c}</span>}
-                  {c === after && <span className="ai-dot" title={tr("Gợi ý hiện tại của GA-ECBM")} />}
+                  {c === after && <span className="ai-tag" title={tr("Gợi ý hiện tại của GA-ECBM")}>{tr("AI gợi ý")}</span>}
                 </button>
               ))}
             </div>
@@ -134,7 +136,7 @@ export default function ReportTab({
               <input className="input" value={form.other_diagnosis} onChange={set("other_diagnosis")} disabled={readOnly} />
             </Field>
           )}
-          {disagrees && <div className="notice notice-warn">Chẩn đoán khác với gợi ý hiện tại của GA-ECBM ({after}). Vẫn ký được; hệ thống ghi lại cả hai.</div>}
+          {disagrees && <div className="notice notice-warn">{tr("Chẩn đoán khác với gợi ý hiện tại của GA-ECBM ({dx}). Vẫn ký được; hệ thống ghi lại cả hai.", { dx: after })}</div>}
           <Field label={tr("Mô tả")}>
             <textarea className="textarea" value={form.description} onChange={set("description")} disabled={readOnly} />
           </Field>
@@ -178,7 +180,7 @@ export default function ReportTab({
             {tr("Chẩn đoán cuối:")} <strong>{CLASS_VI[form.final_diagnosis]}</strong>
             {form.final_diagnosis === "OTHER" && form.other_diagnosis ? ` (${form.other_diagnosis})` : ""}.
           </p>
-          {disagrees && <div className="notice notice-warn">Chẩn đoán khác với gợi ý của AI ({after}). Bạn chắc chắn?</div>}
+          {disagrees && <div className="notice notice-warn">{tr("Chẩn đoán khác với gợi ý của AI ({dx}). Bạn chắc chắn?", { dx: after })}</div>}
           <p className="muted">{tr("Sau khi ký, ca sẽ bị khoá: không sửa khái niệm, không tải ảnh mới. Bệnh nhân nhận thông báo và chỉ thấy kết luận của bác sĩ.")}</p>
         </div>
       </Modal>
@@ -209,9 +211,13 @@ function SignedReport({ report }: { report: Report }) {
       <Panel title={tr("Ảnh chụp trạng thái lúc ký")}>
         <dl className="dl">
           <dt>{tr("GA-ECBM ban đầu")}</dt>
-          <dd className="mono">{report.ai_prediction_initial}</dd>
+          <dd>
+            <span className="mono">{report.ai_prediction_initial}</span> {CLASS_VI[report.ai_prediction_initial ?? ""]}
+          </dd>
           <dt>{tr("GA-ECBM lúc ký")}</dt>
-          <dd className="mono">{report.ai_prediction_after}</dd>
+          <dd>
+            <span className="mono">{report.ai_prediction_after}</span> {CLASS_VI[report.ai_prediction_after ?? ""]}
+          </dd>
           <dt>{tr("Khác AI")}</dt>
           <dd>{report.disagrees_with_ai ? <Badge tone="warn">{tr("Có")}</Badge> : <Badge tone="ok">{tr("Không")}</Badge>}</dd>
           <dt>{tr("Nhóm đã xác minh")}</dt>
@@ -220,7 +226,7 @@ function SignedReport({ report }: { report: Report }) {
               ? tr("Không")
               : Object.entries(report.verified_snapshot ?? {}).map(([g, s]) => (
                   <div key={g} className="small">
-                    {CONCEPT_EN[g]}: <span className="mono">{s}</span>
+                    {groupName(g)}: <StateName group={g} state={s} />
                   </div>
                 ))}
           </dd>

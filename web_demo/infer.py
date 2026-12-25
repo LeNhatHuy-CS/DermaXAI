@@ -34,7 +34,7 @@ sys.path.insert(0, str(KIT))
 
 import dx5  # noqa: E402,F401  (đặt biến môi trường cho CUDA / MPS trước khi import torch)
 import torch  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageOps  # noqa: E402
 
 from dx5.backbones import FEATURE_DIM, build_backbone  # noqa: E402
 from dx5.data import image_transforms  # noqa: E402
@@ -97,7 +97,8 @@ class DermDemo:
         """Đường dẫn ảnh hoặc PIL.Image -> tensor [1, 3, 512, 512]."""
         if not isinstance(image, Image.Image):
             image = Image.open(image)
-        return PREPROCESS(image.convert("RGB"))[None]
+        # Ảnh chụp bằng điện thoại thường lưu ngang kèm thẻ EXIF: xoay theo thẻ để mô hình thấy đúng hướng bác sĩ thấy.
+        return PREPROCESS(ImageOps.exif_transpose(image).convert("RGB"))[None]
 
     @torch.no_grad()
     def analyze(self, image):

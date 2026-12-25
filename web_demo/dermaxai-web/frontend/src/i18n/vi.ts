@@ -1,6 +1,7 @@
 import { locale, t } from "../lib/i18n";
 import { translated } from "../lib/i18n";
-// Chuỗi giao diện tiếng Việt dùng chung (NF-12). Tên trạng thái khái niệm giữ tiếng Anh theo thang 7 điểm.
+// Chuỗi giao diện tiếng Việt dùng chung (NF-12). Tên trạng thái khái niệm ở đây là mã tiếng Anh của Derm7pt;
+// tên hiển thị và ý nghĩa nằm trong concepts.ts.
 
 export const DISCLAIMER =
   "Hệ thống demo phục vụ nghiên cứu khoá luận. Kết quả AI chỉ hỗ trợ bác sĩ, không thay thế chẩn đoán y khoa. Dữ liệu bệnh nhân là dữ liệu giả.";
@@ -47,7 +48,7 @@ export const CONCEPT_STATES: Record<string, string[]> = {
   vascular_structures: ["absent", "arborizing", "comma", "dotted", "hairpin", "linear irregular", "within regression", "wreath"],
 };
 
-export const CONCEPT_EN: Record<string, string> = {
+export const CONCEPT_EN: Record<string, string> = translated({
   pigment_network: "Pigment network",
   streaks: "Streaks",
   pigmentation: "Pigmentation",
@@ -55,9 +56,7 @@ export const CONCEPT_EN: Record<string, string> = {
   dots_and_globules: "Dots and globules",
   blue_whitish_veil: "Blue-whitish veil",
   vascular_structures: "Vascular structures",
-  image: "Đặc điểm trong ảnh",
-  label_bias: "Độ lệch nhãn",
-};
+});
 
 export const CONCEPT_VI: Record<string, string> = translated({
   pigment_network: "mạng sắc tố",
@@ -77,13 +76,15 @@ export const MODEL_NAME: Record<string, string> = {
   cbm: "Joint CBM",
   blackbox: "Black-box",
 };
-// Màu mô hình cố định ở mọi biểu đồ (mục 8 của đặc tả).
+// Màu mô hình cố định ở mọi biểu đồ (mục 8 của đặc tả), giá trị nằm trong styles.css.
 export const MODEL_COLOR: Record<string, string> = {
-  ga_ecbm: "#257de0",
-  ecbm: "#f47230",
-  cbm: "#b8860b",
-  blackbox: "#6b3fa0",
+  ga_ecbm: "var(--ga)",
+  ecbm: "var(--ecbm)",
+  cbm: "var(--cbm)",
+  blackbox: "var(--bb)",
 };
+// Kiểu nét của đường, để phân biệt được cả khi in đen trắng hoặc người xem mù màu.
+export const MODEL_DASH: Record<string, string | undefined> = { ecbm: "6 4", cbm: "2 3", blackbox: "10 3 2 3" };
 
 export const CASE_STATUS_VI: Record<string, string> = translated({
   pending: "Chờ tiếp nhận",
@@ -93,6 +94,13 @@ export const CASE_STATUS_VI: Record<string, string> = translated({
   finalized: "Đã kết luận",
   cancelled: "Đã huỷ",
 });
+
+/** Bệnh nhân không xem dữ liệu AI, nên hai bước "AI đã phân tích" và "Đang đánh giá" chỉ hiện là "Đang khám". */
+export function caseStatus(status: string, patient = false): string {
+  if (patient && (status === "analyzed" || status === "reviewing")) return t("Đang khám");
+  if (patient && status === "finalized") return t("Đã có kết luận");
+  return CASE_STATUS_VI[status] ?? status;
+}
 
 export const USER_STATUS_VI: Record<string, string> = translated({
   pending: "Chờ duyệt",
@@ -138,6 +146,7 @@ export function num(value: number | null | undefined, digits = 3): string {
 
 export function signed(value: number, digits = 2): string {
   const s = value.toFixed(digits);
+  if (Number(s) === 0) return (0).toFixed(digits); // số quá nhỏ: không hiện "−0.00"
   return value > 0 ? `+${s}` : s.replace("-", "−");
 }
 

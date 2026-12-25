@@ -71,6 +71,42 @@ def test_case_export_permissions(client):
     assert client.get(f"{API}/export/cases", headers=p).status_code == 403
     f = client.get(f"{API}/export/cases", headers=d)
     assert f.status_code == 200 and zipfile.ZipFile(io.BytesIO(f.content)).testzip() is None
+    # File ghi chữ hiển thị, không ghi mã nội bộ của trạng thái và vị trí.
+    cid = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{cid}/claim", headers=d)
+    for lang, seen in (("vi", ("Đã tiếp nhận", "Chi trên")), ("en", ("Accepted", "Upper limb"))):
+        f = client.get(f"{API}/export/cases", headers=d, params={"lang": lang})
+        z = zipfile.ZipFile(io.BytesIO(f.content))
+        text = "".join(z.read(n).decode() for n in z.namelist() if n.endswith(".xml"))
+        assert all(x in text for x in seen) and "upper_limb" not in text and "assigned" not in text
+
+
+def test_exports_use_local_time(client):
+    """Ca gửi và ký lúc 00:30 (giờ máy) phải mang ngày hôm nay trong tệp xuất, dù theo UTC ở Việt Nam vẫn là hôm qua."""
+    from datetime import datetime, time, timezone
+
+    from app.db import SessionLocal
+    from app.models import Case, PatientRecord, Report
+    p, _ = register_patient(client)
+    d, _ = register_doctor(client)
+    cid = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{cid}/claim", headers=d)
+    rid = client.post(f"{API}/records", headers=d, json={"patient_id": me(client, p)["id"], "data": {}}).json()["id"]
+    today = datetime.now().date()
+    stamp = datetime.combine(today, time(0, 30)).astimezone(timezone.utc).replace(tzinfo=None)
+    with SessionLocal() as db:
+        db.get(Case, cid).created_at = stamp
+        db.add(Report(case_id=cid, doctor_id=me(client, d)["id"], status="signed", final_diagnosis="NEV", signed_at=stamp))
+        db.get(PatientRecord, rid).updated_at = stamp
+        db.commit()
+    texts = []
+    for url, params in (("/export/cases", {}), (f"/records/{rid}/export", {"format": "docx"}), (f"/records/{rid}/export", {"format": "xlsx"}), ("/records/export", {})):
+        z = zipfile.ZipFile(io.BytesIO(client.get(API + url, headers=d, params=params).content))
+        texts.append("".join(z.read(n).decode() for n in z.namelist() if n.endswith(".xml") and "docProps" not in n))
+    cases, docx, xlsx, records = texts
+    assert f"{today} 00:30" in cases and cases.count(str(today)) == 2                     # ngày gửi và ngày ký
+    assert f"{today} 00:30" in docx and docx.count(str(today)) == 3 and "UTC" not in docx  # ngày gửi, ngày ký, lần sửa cuối
+    assert xlsx.count(str(today)) == 2 and f"{today} 00:30" in records
 
 
 def test_dashboard_per_role(client):
@@ -87,3 +123,21 @@ def test_dashboard_per_role(client):
     assert "pool" not in client.get(f"{API}/dashboard", headers=p).json()
     assert client.get(f"{API}/dashboard", headers=d).json()["active"] == 1
     assert "users" in client.get(f"{API}/dashboard", headers=admin).json()
+
+
+def test_follow_up_names_the_other_side(client):
+    """Lịch tái khám: bác sĩ thấy tên bệnh nhân, bệnh nhân thấy tên bác sĩ (không lặp mã ca hai lần)."""
+    from datetime import date, timedelta
+
+    from app.db import SessionLocal
+    from app.models import Report
+    p, _ = register_patient(client)
+    d, _ = register_doctor(client)
+    cid = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{cid}/claim", headers=d)
+    with SessionLocal() as db:
+        db.add(Report(case_id=cid, doctor_id=me(client, d)["id"], status="signed", follow_up_date=date.today() + timedelta(days=3)))
+        db.commit()
+    for viewer, other in ((p, d), (d, p)):
+        row = client.get(f"{API}/dashboard", headers=viewer).json()["agenda"][0]
+        assert row["title"] == me(client, other)["full_name"] and row["sub"] != row["title"]

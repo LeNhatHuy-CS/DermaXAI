@@ -1,4 +1,4 @@
-# Mở web ra Internet qua Cloudflare Tunnel (link https://...trycloudflare.com, đổi mỗi lần chạy).
+﻿# Mở web ra Internet qua Cloudflare Tunnel (link https://...trycloudflare.com, đổi mỗi lần chạy).
 # Chạy:  .\public.ps1     Dừng: đóng cửa sổ này (Ctrl+C).
 # DEMO_MODE=false: tắt ca mẫu Derm7pt, vì ảnh Derm7pt không được hiện trên web công khai.
 $ErrorActionPreference = "Stop"

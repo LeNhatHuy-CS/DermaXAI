@@ -100,7 +100,7 @@ def create_demo_case(source_index: int, body: DemoCaseIn, request: Request,
     now = utcnow()
     case = Case(code=next_case_code(db), patient_id=patient.id, doctor_id=doctor.id, status="assigned",
                 lesion_location="other", duration_text="Ca mẫu Derm7pt (validation)",
-                symptoms=[], patient_note=f"Ca mẫu tạo từ Derm7pt, source_index {source_index}.",
+                symptoms=[], patient_note=f"Ca mẫu tạo từ ảnh số {source_index} của Derm7pt.",
                 current_verified={}, is_demo=True, demo_source_index=source_index,
                 demo_ground_truth={"label": item["label"], "diagnosis": item["diagnosis"],
                                    "concepts": item["concepts"]}, assigned_at=now)

@@ -129,7 +129,7 @@ export default function PatientCase() {
   const diagnosisLabel =
     report?.final_diagnosis === "OTHER"
       ? report.other_diagnosis || tr("Khác")
-      : report?.final_diagnosis_vi || (report?.final_diagnosis ? CLASS_VI[report.final_diagnosis] : null) || "—";
+      : tr(report?.final_diagnosis_vi ?? "") || (report?.final_diagnosis ? CLASS_VI[report.final_diagnosis] : null) || "—";
 
   return (
     <main className="main main-narrow">
@@ -137,7 +137,7 @@ export default function PatientCase() {
         title={
           <span className="row" style={{ gap: 10 }}>
             <span className="mono">{data.code}</span>
-            <StatusBadge status={data.status} />
+            <StatusBadge status={data.status} patient />
           </span>
         }
         sub={tr("Gửi ngày {d}", { d: dateVi(data.created_at, true) })}
@@ -315,7 +315,7 @@ export default function PatientCase() {
         }
       >
         <p>
-          Bạn có chắc muốn huỷ yêu cầu khám <span className="mono">{data.code}</span>? Sau khi huỷ, bác sĩ sẽ không tiếp nhận ca này nữa.
+          {tr("Bạn có chắc muốn huỷ yêu cầu khám")} <span className="mono">{data.code}</span>? {tr("Sau khi huỷ, bác sĩ sẽ không tiếp nhận ca này nữa.")}
         </p>
       </Modal>
 

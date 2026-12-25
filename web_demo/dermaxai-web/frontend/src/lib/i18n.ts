@@ -1,6 +1,6 @@
 // Đa ngôn ngữ (Việt / Anh). Chuỗi gốc là tiếng Việt; t() tra bản tiếng Anh trong i18n/en.ts, thiếu thì giữ nguyên.
 // Đổi ngôn ngữ dựng lại toàn bộ cây React (xem PrefsProvider), nên t() dùng được cả ngoài component.
-import { EN } from "../i18n/en";
+import { EN, EN_SERVER } from "../i18n/en";
 
 export type Lang = "vi" | "en";
 const KEY = "dermaxai.lang";
@@ -29,6 +29,22 @@ export function t(vi: string, vars?: Record<string, string | number | null | und
   let out = lang === "en" ? EN[vi] ?? EN[vi.trim()] ?? vi : vi;
   if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v ?? ""));
   return out;
+}
+
+// "Ca {code} đã bị huỷ" -> /^Ca (?<code>.+?) đã bị huỷ$/
+const SERVER_PATTERNS = Object.entries(EN_SERVER).map(([vi, en]) => {
+  const source = vi.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, "(?<$1>.+?)");
+  return { match: new RegExp(`^${source}$`, "s"), en };
+});
+
+/** Dịch một câu máy chủ gửi về (lỗi, thông báo). Câu có chèn số, mã ca hoặc tên thì khớp theo mẫu trong EN_SERVER. */
+export function tServer(text: string): string {
+  if (lang !== "en" || EN[text]) return t(text);
+  for (const { match, en } of SERVER_PATTERNS) {
+    const found = match.exec(text);
+    if (found) return en.replace(/\{(\w+)\}/g, (_, name: string) => found.groups?.[name] ?? "");
+  }
+  return text;
 }
 
 /** Bọc một bảng mã → nhãn tiếng Việt để mọi lần đọc đều đi qua t(). */

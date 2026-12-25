@@ -501,7 +501,7 @@ export function RecordDetail({ mine = false }: { mine?: boolean }) {
                         </td>
                         <td className="mono small">{dateVi(c.created_at)}</td>
                         <td>
-                          <StatusBadge status={c.status} />
+                          <StatusBadge status={c.status} patient={mine} />
                         </td>
                         <td>{c.doctor_name ?? "—"}</td>
                         <td>

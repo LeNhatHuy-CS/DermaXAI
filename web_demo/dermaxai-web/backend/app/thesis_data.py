@@ -34,14 +34,15 @@ BY_K = {  # A.3 theo số nhóm được sửa k
 
 READING = ("Khi chưa sửa khái niệm, mô hình Black-box có Macro F1 cao nhất (0.745); GA-ECBM đạt 0.727 và ROC-AUC "
            "0.946, gần bằng. Ưu điểm của GA-ECBM là giải thích được từng quyết định và cho phép bác sĩ sửa khái niệm "
-           "an toàn: khi sửa 1–3 khái niệm về đúng, chỉ 2.1% số ca đang đúng bị đổi thành sai, so với 34.5% ở ECBM "
-           "và 10.2% ở CBM. Việc sửa khái niệm không làm GA-ECBM chẩn đoán chính xác hơn đáng kể (+0.4 điểm).")
+           "an toàn: khi sửa 1–3 khái niệm về đúng, chỉ 2.1% tổng số ca test bị đổi từ đúng thành sai, so với 34.5% "
+           "ở ECBM và 10.2% ở CBM. Việc sửa khái niệm không làm GA-ECBM chẩn đoán chính xác hơn đáng kể (+0.4 điểm).")
 
 LIMITATIONS = [
     "Chỉ được train trên ảnh soi da của Derm7pt (413 ca train), 5 lớp; ảnh khác loại có thể cho kết quả sai.",
     "Không có lớp \"không phải tổn thương da\"; ảnh bất kỳ vẫn được xếp vào một trong 5 lớp.",
     "Lớp hiếm (BCC, SK) có ít ca, độ tin cậy thấp hơn.",
-    "Sửa khái niệm với GA-ECBM an toàn nhưng chỉ tăng độ chính xác rất ít (+0.4 ± 0.6 điểm khi sửa 1–3 nhóm, tập test).",
+    "Sửa 1–3 nhóm khái niệm với GA-ECBM chỉ tăng độ chính xác rất ít (+0.4 ± 0.6 điểm, tập test). Sửa càng nhiều nhóm "
+    "thì tỉ lệ ca đổi từ đúng thành sai càng tăng: 1.3% khi sửa 1 nhóm, 7.9% khi sửa cả 7 nhóm.",
     "Web dùng một seed (42), nên kết quả trên từng ca có thể khác trung bình 5 seed trong khoá luận.",
 ]
 

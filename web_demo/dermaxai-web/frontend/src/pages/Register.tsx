@@ -59,9 +59,7 @@ export default function Register() {
     <AuthShell wide>
       <form className="auth-card" onSubmit={submit}>
         <div className="auth-title">
-          <h1>
-            {tr("Tạo")} <span className="hl">{tr("tài khoản")}</span>
-          </h1>
+          <h1>{tr("Tạo tài khoản")}</h1>
           <p className="muted">{tr("Mọi bệnh nhân trong hệ thống demo là người giả.")}</p>
         </div>
         <Tabs<Kind>

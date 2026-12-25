@@ -31,7 +31,7 @@ khi còn thời gian. Mỗi yêu cầu có mã (UC-, S-, API-, TC-) để tra ch
 14. Kiểm thử và tiêu chí nghiệm thu
 15. Kế hoạch làm
 16. Kịch bản demo khi bảo vệ
-17. Phụ lục: số liệu, câu chữ, câu hỏi còn mở
+17. Phụ lục: số liệu, câu chữ, các điểm cần chốt
 
 ---
 
@@ -42,9 +42,9 @@ khi còn thời gian. Mỗi yêu cầu có mã (UC-, S-, API-, TC-) để tra ch
 Khoá luận đề xuất **GA-ECBM**, một mô hình phân loại ảnh soi da (dermoscopy) thành 5 lớp, đồng thời dự đoán 7 nhóm
 khái niệm của thang 7 điểm (pigment network, streaks, ...). Bác sĩ có thể **xác nhận hoặc sửa** từng khái niệm, và mô
 hình **cập nhật chẩn đoán ngay**. So với mô hình gốc ECBM, việc sửa khái niệm ở GA-ECBM an toàn hơn nhiều: trên tập
-test, khi sửa 1–3 khái niệm, GA-ECBM chỉ đổi 2.1% số ca từ đúng thành sai, ECBM đổi 34.5%.
+test, khi sửa 1–3 khái niệm, GA-ECBM chỉ đổi 2.1% tổng số ca từ đúng thành sai, ECBM đổi 34.5%.
 
-Thầy hướng dẫn hỏi hai câu mà hệ thống phải trả lời được:
+Hệ thống phải trả lời được hai câu:
 
 1. Web có chức năng gì, hỗ trợ bác sĩ thế nào?
 2. Bác sĩ can thiệp thế nào, mô hình làm gì sau đó?
@@ -120,7 +120,7 @@ Năm lớp (tên tiếng Việt theo chương Derm7pt của khoá luận):
 
 Bảy nhóm khái niệm (mã và trạng thái lấy đúng từ `dx5/schema.py`; **phải** dùng đúng chuỗi này khi gọi API):
 
-| Mã nhóm                 | Tên hiển thị đề xuất (Huy chốt lại theo khoá luận) | Trạng thái                                                                            |
+| Mã nhóm                 | Tên hiển thị đề xuất theo khoá luận | Trạng thái                                                                            |
 | ------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | `pigment_network`       | Pigment network (mạng sắc tố)                             | absent, atypical, typical                                                               |
 | `streaks`               | Streaks (vệt)                                               | absent, irregular, regular                                                              |
@@ -297,7 +297,8 @@ trong khoá luận. Trang so sánh **phải** có một dòng ghi chú điều n
 - Chỉ được train trên ảnh soi da của Derm7pt (413 ca train), 5 lớp; ảnh khác loại có thể cho kết quả sai.
 - Không có lớp "không phải tổn thương da"; ảnh bất kỳ vẫn được xếp vào một trong 5 lớp.
 - Lớp hiếm (BCC, SK) có ít ca, độ tin cậy thấp hơn.
-- Sửa khái niệm với GA-ECBM an toàn nhưng chỉ tăng độ chính xác rất ít (+0.4 ± 0.6 điểm khi sửa 1–3 nhóm, tập test).
+- Sửa 1–3 nhóm khái niệm với GA-ECBM chỉ tăng độ chính xác rất ít (+0.4 ± 0.6 điểm, tập test). Sửa càng nhiều nhóm thì tỉ
+  lệ ca đổi từ đúng thành sai càng tăng: 1.3% khi sửa 1 nhóm, 7.9% khi sửa cả 7 nhóm.
 
 ---
 
@@ -426,7 +427,7 @@ Mỗi use case: tác nhân, tiền điều kiện, luồng chính, luồng thay 
 
 1. Nhập email và mật khẩu. 2. Đúng và `active` → nhận JWT, vào trang chủ theo vai trò.
 
-- A1: sai 5 lần trong 15 phút → khoá đăng nhập 15 phút. A2: `pending` → báo "Tài khoản đang chờ duyệt".
+- A1: sai 5 lần trong 15 phút từ cùng một địa chỉ IP → khoá đăng nhập email đó từ địa chỉ ấy 15 phút. A2: `pending` → báo "Tài khoản đang chờ duyệt".
   A3: `locked`/`rejected` → báo lý do.
 - Đổi mật khẩu: nhập mật khẩu cũ và mới; ghi `audit_logs`.
 
@@ -885,7 +886,7 @@ tính rất nhỏ (khoảng 10 ms).
 - **Kiểm ảnh đầu vào:** JPG/PNG, ≤ 10 MB, mở được bằng Pillow, cạnh ngắn ≥ 224 px. Không tự sửa ảnh; tiền xử lý đã có
   trong `infer.py`.
 - **Không dùng chuẩn hoá ImageNet** hay bất kỳ tiền xử lý nào khác ngoài `infer.py`.
-- **Thời gian đo được** (máy của Huy, sau khi khởi động xong):
+- **Thời gian đo được** (máy phát triển, sau khi khởi động xong):
 
 | Việc                           |                            GPU Mac (MPS) |               CPU |
 | ------------------------------- | ---------------------------------------: | ----------------: |
@@ -908,7 +909,7 @@ tính rất nhỏ (khoảng 10 ms).
 | NF-04 | Phiên                   | JWT hết hạn sau 60 phút; đăng xuất xoá token phía trình duyệt                                                 |
 | NF-05 | Phân quyền             | Kiểm ở backend cho mọi endpoint (mục 5.3); có test tự động cho R-1 đến R-6                                    |
 | NF-06 | Tệp tải lên           | Kiểm loại tệp bằng nội dung, không chỉ phần mở rộng; tên tệp lưu là UUID                                  |
-| NF-07 | Chống dò mật khẩu    | Khoá 15 phút sau 5 lần sai                                                                                           |
+| NF-07 | Chống dò mật khẩu    | Khoá 15 phút sau 5 lần sai, tính theo cặp email và địa chỉ IP                                              |
 | NF-08 | Riêng tư               | Chỉ dữ liệu giả; ảnh không phục vụ công khai; HTTPS nếu đưa lên mạng                                      |
 | NF-09 | Bản quyền dữ liệu    | `DEMO_MODE=false` khi đưa lên mạng: tắt ca mẫu Derm7pt và không có ảnh Derm7pt trên máy chủ              |
 | NF-10 | Truy vết                | Mọi hành động trong danh sách `audit_logs` được ghi                                                           |
@@ -970,7 +971,7 @@ Mật khẩu mẫu đặt qua biến môi trường, không ghi trong code. Scri
 | TC-18 | Bệnh nhân xem ca chưa ký                                   | Không thấy kết luận nháp                                                                      |
 | TC-19 | Mở lại ca sau khi khởi động lại máy chủ                | Kết quả giống hệt trước (import_case)                                                        |
 | TC-20 | `DEMO_MODE=false`                                            | S-14 và API-DM trả 404                                                                           |
-| TC-21 | Đăng nhập sai 5 lần                                        | Khoá 15 phút                                                                                     |
+| TC-21 | Đăng nhập sai 5 lần                                        | Khoá 15 phút với email đó từ địa chỉ IP đó; địa chỉ khác vẫn đăng nhập được                      |
 | TC-22 | Trang thống kê sau 2 ca đã ký                             | Số khớp với dữ liệu trong CSDL                                                                |
 
 ### 14.3 Tiêu chí nghiệm thu (đủ để bảo vệ)
@@ -1072,7 +1073,7 @@ thế chẩn đoán y khoa. Dữ liệu bệnh nhân là dữ liệu giả."*
 
 **B.2 Đọc kết quả (trang tổng hợp, phải giữ ý):** *"Khi chưa sửa khái niệm, mô hình Black-box có Macro F1 cao nhất
 (0.745); GA-ECBM đạt 0.727 và ROC-AUC 0.946, gần bằng. Ưu điểm của GA-ECBM là giải thích được từng quyết định và cho phép
-bác sĩ sửa khái niệm an toàn: khi sửa 1–3 khái niệm về đúng, chỉ 2.1% số ca đang đúng bị đổi thành sai, so với 34.5% ở
+bác sĩ sửa khái niệm an toàn: khi sửa 1–3 khái niệm về đúng, chỉ 2.1% tổng số ca test bị đổi từ đúng thành sai, so với 34.5% ở
 ECBM và 10.2% ở CBM. Việc sửa khái niệm không làm GA-ECBM chẩn đoán chính xác hơn đáng kể (+0.4 điểm)."*
 
 Không được viết: "GA-ECBM chẩn đoán tốt hơn các mô hình khác", "sửa khái niệm giúp chẩn đoán chính xác hơn".
@@ -1091,7 +1092,7 @@ nhận trước khi đưa vào kịch bản.
 **B.5 Trang bệnh nhân:** dùng tên tiếng Việt của lớp, không dùng mã; không có xác suất; luôn ghi tên bác sĩ và ngày ký.
 Không tự sinh lời khuyên y khoa; chỉ hiện lời dặn bác sĩ đã viết.
 
-### C. Câu hỏi còn mở (Huy quyết)
+### C. Các điểm cần chốt
 
 1. Hạn hoàn thành web và ngày bảo vệ.
 2. Web chỉ chạy trên máy khi bảo vệ, hay đưa lên mạng (nếu đưa lên: `DEMO_MODE=false`, không có ảnh Derm7pt)?

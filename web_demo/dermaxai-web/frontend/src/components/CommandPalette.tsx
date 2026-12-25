@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
-import { CASE_STATUS_VI, ROLE_VI } from "../i18n/vi";
+import { ROLE_VI, caseStatus } from "../i18n/vi";
 import { useAuth } from "../lib/auth";
 import { t as tr } from "../lib/i18n";
 import { Icon, type IconName } from "./ui";
@@ -36,8 +36,9 @@ export function usePageLinks(): Hit[] {
       { key: "p-rec", group: g, icon: "record", title: tr("Hồ sơ của tôi"), to: "/patient/record" },
       ...common,
     ];
+  const samples: Hit[] = user.demo_mode === false ? [] : [{ key: "p-demo", group: g, icon: "samples", title: tr("Ca mẫu Derm7pt"), to: "/demo-cases" }];
   const research: Hit[] = [
-    { key: "p-demo", group: g, icon: "samples", title: tr("Ca mẫu Derm7pt"), to: "/demo-cases" },
+    ...samples,
     { key: "p-models", group: g, icon: "models", title: tr("So sánh mô hình"), to: "/models" },
     { key: "p-stats", group: g, icon: "stats", title: tr("Thống kê"), to: "/stats" },
     { key: "p-records", group: g, icon: "record", title: tr("Hồ sơ bệnh án"), to: "/records" },
@@ -59,6 +60,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   const pages = usePageLinks();
   const [q, setQ] = useState("");
   const [found, setFound] = useState<SearchOut | null>(null);
+  const [doneFor, setDoneFor] = useState(""); // câu tìm gần nhất đã có trả lời; khác với ô nhập nghĩa là còn đang tìm
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -77,7 +79,8 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     const id = setTimeout(() => {
       api<SearchOut>("/search", { query: { q } })
         .then((d) => alive && setFound(d))
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => alive && setDoneFor(q));
     }, 180);
     return () => {
       alive = false;
@@ -91,7 +94,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     const caseTo = (id: number) => (user?.role === "patient" ? `/patient/cases/${id}` : `/doctor/cases/${id}`);
     const out: Hit[] = [];
     for (const c of found?.cases ?? [])
-      out.push({ key: `c${c.id}`, group: tr("Ca khám"), icon: "cases", title: `${c.code} · ${c.patient_name}`, sub: CASE_STATUS_VI[c.status], to: caseTo(c.id) });
+      out.push({ key: `c${c.id}`, group: tr("Ca khám"), icon: "cases", title: `${c.code} · ${c.patient_name}`, sub: caseStatus(c.status, user?.role === "patient"), to: caseTo(c.id) });
     for (const r of found?.records ?? []) out.push({ key: `r${r.id}`, group: tr("Hồ sơ bệnh án"), icon: "record", title: `${r.record_no} · ${r.patient_name}`, to: `/records/${r.id}` });
     for (const u of found?.users ?? [])
       out.push({ key: `u${u.id}`, group: tr("Người dùng"), icon: "user", title: u.full_name, sub: `${ROLE_VI[u.role]} · ${u.email}`, to: `/admin/users?q=${encodeURIComponent(u.email)}` });
@@ -133,7 +136,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           <kbd>Esc</kbd>
         </div>
         <ul className="palette-list" role="listbox">
-          {hits.length === 0 && <li className="palette-empty">{tr("Không tìm thấy kết quả")}</li>}
+          {hits.length === 0 && <li className="palette-empty">{q.trim().length >= 2 && doneFor !== q ? tr("Đang tìm…") : tr("Không tìm thấy kết quả")}</li>}
           {hits.map((h, i) => {
             const head = h.group !== lastGroup ? h.group : null;
             lastGroup = h.group;

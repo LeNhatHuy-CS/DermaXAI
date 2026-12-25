@@ -10,7 +10,7 @@ from ..ai_service import CLASSES, CONCEPT_NAMES
 from ..db import get_db
 from ..models import AIResult, Case, Notification, Report, User
 from ..security import current_user, forbid, not_found, require_roles
-from ..services import iso
+from ..services import iso, visible_cases
 
 router = APIRouter(tags=["misc"])
 
@@ -60,14 +60,15 @@ def _scope(request, user, doctor_id):
 def overview(request: Request, doctor_id: Optional[int] = None, include_demo: bool = True,
              user: User = Depends(require_roles("doctor", "admin")), db: Session = Depends(get_db)):
     doctor_id = _scope(request, user, doctor_id)
-    query = select(Case.status, func.count()).group_by(Case.status)
+    visible = visible_cases()
+    query = select(Case.status, func.count()).where(*visible).group_by(Case.status)
     if doctor_id:
         query = query.where(Case.doctor_id == doctor_id)
     if not include_demo:
         query = query.where(Case.is_demo.is_(False))
     by_status = dict(db.execute(query).all())
     return {"total": sum(by_status.values()), "by_status": by_status,
-            "pool": db.scalar(select(func.count()).select_from(Case).where(Case.status == "pending"))}
+            "pool": db.scalar(select(func.count()).select_from(Case).where(Case.status == "pending", *visible))}
 
 
 @router.get("/stats/agreement")
@@ -76,7 +77,7 @@ def agreement(request: Request, doctor_id: Optional[int] = None, date_from: Opti
               user: User = Depends(require_roles("doctor", "admin")), db: Session = Depends(get_db)):
     doctor_id = _scope(request, user, doctor_id)
     query = (select(Case, Report).join(Report, Report.case_id == Case.id)
-             .where(Case.status == "finalized", Report.status == "signed"))
+             .where(Case.status == "finalized", Report.status == "signed", *visible_cases()))
     if doctor_id:
         query = query.where(Case.doctor_id == doctor_id)
     if not include_demo:

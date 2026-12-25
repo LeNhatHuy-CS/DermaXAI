@@ -1,7 +1,6 @@
 """Tài khoản cá nhân: quên / đặt lại mật khẩu, ảnh đại diện, cài đặt, đăng xuất mọi thiết bị, nhật ký đăng nhập,
 xoá tài khoản. Xoá = ẩn danh hoá (giữ hồ sơ ca khám để không mất dữ liệu y khoa đã ký)."""
 import hashlib
-import io
 import logging
 import secrets
 import uuid
@@ -10,7 +9,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import FileResponse
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import ImageOps
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -18,9 +17,9 @@ from sqlalchemy.orm import Session
 from .. import config
 from ..db import get_db, utcnow
 from ..models import AuditLog, Case, LoginAttempt, PasswordResetToken, User
-from ..security import ApiError, audit, client_ip, conflict, create_token, current_user, hash_password, invalid, \
-    not_found, verify_password
-from ..services import DEFAULT_SETTINGS, iso, user_json, user_settings
+from ..security import ApiError, audit, client_ip, conflict, create_token, current_user, hash_password, not_found, \
+    verify_password
+from ..services import DEFAULT_SETTINGS, iso, open_image, user_json, user_settings
 from .auth import check_password
 
 router = APIRouter(tags=["account"])
@@ -62,9 +61,10 @@ def forgot_password(body: ForgotIn, request: Request, db: Session = Depends(get_
     audit("password_reset_request", user.id, "user", user.id, ip=client_ip(request), db=db)
     db.commit()
     link = f"/reset-password?token={token}"
-    # Bản demo không có máy chủ email: in liên kết ra nhật ký máy chủ; chế độ demo trả luôn để thử được.
+    # Bản demo không có máy chủ email: liên kết chỉ in ra nhật ký máy chủ. Trả thẳng ra web thì ai nhập email của người
+    # khác cũng chiếm được tài khoản đó (kể cả quản trị), nên chỉ làm vậy khi tự bật SHOW_RESET_LINK trên máy của mình.
     log.warning("Liên kết đặt lại mật khẩu cho %s: %s", email, link)
-    if config.DEMO_MODE:
+    if config.DEMO_MODE and config.SHOW_RESET_LINK:
         out["demo_reset_url"] = link
     return out
 
@@ -145,13 +145,7 @@ def upload_avatar(request: Request, file: UploadFile = File(...), user: User = D
     raw = file.file.read(config.MAX_AVATAR_BYTES + 1)
     if len(raw) > config.MAX_AVATAR_BYTES:
         raise ApiError(413, "FILE_TOO_LARGE", "Ảnh đại diện tối đa 2 MB")
-    try:
-        image = Image.open(io.BytesIO(raw))
-        image.load()
-    except (UnidentifiedImageError, OSError, SyntaxError):
-        raise invalid("Tệp không phải ảnh hợp lệ")
-    if image.format not in ("JPEG", "PNG", "WEBP"):
-        raise invalid("Chỉ nhận ảnh JPG, PNG hoặc WEBP")
+    image = open_image(raw, ("JPEG", "PNG", "WEBP"), "Tệp không phải ảnh hợp lệ", "Chỉ nhận ảnh JPG, PNG hoặc WEBP")
     image = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"), (256, 256))   # cắt vuông, bỏ EXIF
     AVATAR_DIR.mkdir(parents=True, exist_ok=True)
     name = f"{uuid.uuid4().hex}.jpg"

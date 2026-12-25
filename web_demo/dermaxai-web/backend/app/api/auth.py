@@ -13,7 +13,7 @@ from ..db import get_db, utcnow
 from ..models import DoctorProfile, LoginAttempt, PatientProfile, User
 from ..security import (ApiError, audit, client_ip, conflict, create_token, current_user, hash_password, invalid,
                         notify, verify_password)
-from ..services import user_json
+from ..services import user_json, user_settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -110,9 +110,11 @@ def register_doctor(body: RegisterDoctorIn, request: Request, db: Session = Depe
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     email = body.email.strip().lower()
     ip = client_ip(request)
+    # Đếm theo cặp email + địa chỉ IP: chỉ theo email thì ai cố tình nhập sai 5 lần cũng khoá được chủ tài khoản.
+    attempts = (LoginAttempt.email == email, LoginAttempt.ip == ip)
     since = utcnow() - timedelta(minutes=config.LOGIN_LOCK_MINUTES)
     failures = db.scalar(select(func.count()).select_from(LoginAttempt)
-                         .where(LoginAttempt.email == email, LoginAttempt.created_at >= since)) or 0
+                         .where(*attempts, LoginAttempt.created_at >= since)) or 0
     if failures >= config.LOGIN_MAX_FAILURES:
         audit("login_locked", None, "user", None, {"email": email}, ip)
         raise ApiError(429, "LOGIN_LOCKED", f"Đăng nhập sai quá {config.LOGIN_MAX_FAILURES} lần. "
@@ -131,7 +133,7 @@ def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
     if user.status == "rejected":
         reason = user.doctor_profile.reject_reason if user.doctor_profile else None
         raise ApiError(403, "ACCOUNT_REJECTED", "Đăng ký bác sĩ bị từ chối" + (f": {reason}" if reason else ""))
-    db.execute(delete(LoginAttempt).where(LoginAttempt.email == email))
+    db.execute(delete(LoginAttempt).where(*attempts))
     user.last_login_at = utcnow()
     audit("login_success", user.id, "user", user.id, ip=ip, db=db)
     db.commit()
@@ -180,6 +182,7 @@ def change_password(body: PasswordIn, request: Request, user: User = Depends(cur
         raise invalid("Mật khẩu mới phải khác mật khẩu hiện tại")
     user.password_hash = hash_password(body.new_password)
     user.token_version = (user.token_version or 0) + 1       # các phiên khác phải đăng nhập lại
+    user.settings = {**user_settings(user), "must_change_password": False}
     audit("password_change", user.id, "user", user.id, ip=client_ip(request), db=db)
     db.commit()
     return {"access_token": create_token(user), "token_type": "bearer"}

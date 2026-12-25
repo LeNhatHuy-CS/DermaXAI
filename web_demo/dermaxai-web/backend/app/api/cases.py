@@ -1,12 +1,11 @@
 """API-CA, API-IM: ca khám và ảnh (UC-04, UC-05, UC-06)."""
 import hashlib
-import io
 import uuid
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
@@ -17,7 +16,8 @@ from ..db import get_db, utcnow
 from ..models import (AIResult, Case, CaseImage, LESION_LOCATIONS, SYMPTOMS, User)
 from ..security import (ApiError, audit, client_ip, conflict, current_user, forbid, invalid, not_found, notify,
                         require_roles)
-from ..services import (EDITABLE_STATUSES, case_json, get_case, next_case_code, read_case)
+from ..services import (EDITABLE_STATUSES, case_json, get_case, hidden_case, next_case_code, open_image, read_case,
+                        visible_cases)
 
 router = APIRouter(tags=["cases"])
 
@@ -58,7 +58,8 @@ def list_cases(request: Request, status: Optional[str] = None, scope: str = "min
                is_demo: Optional[bool] = None, page: int = 1, page_size: int = 20,
                user: User = Depends(current_user), db: Session = Depends(get_db)):
     page, page_size = max(page, 1), min(max(page_size, 1), 200)
-    query = select(Case)
+    visible = visible_cases()
+    query = select(Case).where(*visible)
     if user.role == "patient":
         query = query.where(Case.patient_id == user.id)
     elif user.role == "doctor":
@@ -80,13 +81,13 @@ def list_cases(request: Request, status: Optional[str] = None, scope: str = "min
     rows = db.scalars(query.order_by(Case.created_at.desc(), Case.id.desc())
                       .offset((page - 1) * page_size).limit(page_size)).all()
     # Số ca theo trạng thái (đầu trang S-06 / S-03).
-    base = select(Case.status, func.count()).group_by(Case.status)
+    base = select(Case.status, func.count()).where(*visible).group_by(Case.status)
     if user.role == "patient":
         base = base.where(Case.patient_id == user.id)
     elif user.role == "doctor":
         base = base.where(Case.doctor_id == user.id)
     counts = dict(db.execute(base).all())
-    counts["pool"] = db.scalar(select(func.count()).select_from(Case).where(Case.status == "pending")) \
+    counts["pool"] = db.scalar(select(func.count()).select_from(Case).where(Case.status == "pending", *visible)) \
         if user.role != "patient" else None
     return {"items": [case_json(db, c, user) for c in rows], "total": total, "page": page,
             "page_size": page_size, "counts": counts}
@@ -166,14 +167,7 @@ def read_image(raw):
     """Kiểm nội dung tệp (NF-06): phải là JPG/PNG mở được, cạnh ngắn >= 224 px."""
     if len(raw) > config.MAX_UPLOAD_BYTES:
         raise ApiError(413, "FILE_TOO_LARGE", "Ảnh lớn hơn 10 MB")
-    try:
-        image = Image.open(io.BytesIO(raw))
-        image.verify()
-        image = Image.open(io.BytesIO(raw))
-    except (UnidentifiedImageError, OSError, SyntaxError):
-        raise invalid("Tệp không phải ảnh JPG/PNG hợp lệ")
-    if image.format not in ("JPEG", "PNG"):
-        raise invalid("Chỉ nhận ảnh JPG hoặc PNG")
+    image = open_image(raw, ("JPEG", "PNG"), "Tệp không phải ảnh JPG/PNG hợp lệ", "Chỉ nhận ảnh JPG hoặc PNG")
     if min(image.size) < config.MIN_IMAGE_SIDE:
         raise invalid(f"Ảnh quá nhỏ: cạnh ngắn phải từ {config.MIN_IMAGE_SIDE} px")
     return image
@@ -185,11 +179,12 @@ def store_image(db, case, raw, image, image_type, user, original_name):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{uuid.uuid4().hex}{ext}"            # tên lưu là UUID (NF-06)
     path.write_bytes(raw)
+    width, height = ImageOps.exif_transpose(image).size           # theo hướng hiển thị, không phải hướng lưu trong tệp
     record = CaseImage(case_id=case.id, uploaded_by=user.id, image_type=image_type,
                        file_path=str(path.relative_to(config.STORAGE_DIR).as_posix()),
                        original_name=(original_name or "")[:255] or None,
-                       mime_type="image/jpeg" if ext == ".jpg" else "image/png", width=image.size[0],
-                       height=image.size[1], size_bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+                       mime_type="image/jpeg" if ext == ".jpg" else "image/png", width=width,
+                       height=height, size_bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
     db.add(record)
     db.flush()
     return record
@@ -267,7 +262,7 @@ def upload_image(case_id: int, request: Request, file: UploadFile = File(...),
 
 def image_for(db, request, user, image_id):
     record = db.get(CaseImage, image_id)
-    if record is None:
+    if record is None or hidden_case(record.case):
         raise not_found("Không tìm thấy ảnh")
     case = record.case
     allowed = (user.role == "admin" or (user.role == "patient" and case.patient_id == user.id)
@@ -293,7 +288,7 @@ def get_thumbnail(image_id: int, request: Request, user: User = Depends(current_
     thumb = source.with_name(source.stem + "_256.jpg")
     if not thumb.exists():
         with Image.open(source) as im:
-            im = im.convert("RGB")
+            im = ImageOps.exif_transpose(im).convert("RGB")      # ảnh điện thoại xoay bằng EXIF: xoay theo như trình duyệt
             im.thumbnail((256, 256))
             im.save(thumb, "JPEG", quality=85)
     return FileResponse(thumb, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})

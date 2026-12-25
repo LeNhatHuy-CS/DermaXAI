@@ -20,7 +20,7 @@ from .. import ooxml
 from ..db import get_db, utcnow
 from ..models import Case, PatientProfile, PatientRecord, Report, User
 from ..security import ApiError, audit, client_ip, current_user, forbid, invalid, not_found
-from ..services import CLASS_NAMES_VI, age_of, iso
+from ..services import CLASS_NAMES_VI, age_of, iso, local_text, visible_cases
 from .auth import EMAIL_RE
 
 router = APIRouter(prefix="/records", tags=["records"])
@@ -94,6 +94,15 @@ ICD10_HINTS = [("C43", "U hắc tố ác tính của da", "Malignant melanoma of
                ("D23", "U lành khác của da", "Other benign neoplasms of skin"),
                ("D48.5", "U da không rõ tính chất", "Neoplasm of uncertain behaviour: skin")]
 SEX = {"vi": {"male": "Nam", "female": "Nữ", "other": "Khác"}, "en": {"male": "Male", "female": "Female", "other": "Other"}}
+# Nhãn trong file danh sách ca, cùng cách gọi với giao diện (i18n/vi.ts, en.ts).
+CASE_STATUS = {"vi": {"pending": "Chờ tiếp nhận", "assigned": "Đã tiếp nhận", "analyzed": "AI đã phân tích",
+                      "reviewing": "Đang đánh giá", "finalized": "Đã kết luận", "cancelled": "Đã huỷ"},
+               "en": {"pending": "Waiting for intake", "assigned": "Accepted", "analyzed": "AI analysed",
+                      "reviewing": "Under review", "finalized": "Diagnosed", "cancelled": "Cancelled"}}
+LOCATION = {"vi": {"head_neck": "Đầu - cổ", "trunk": "Thân", "upper_limb": "Chi trên", "lower_limb": "Chi dưới",
+                   "palm_sole": "Lòng bàn tay / chân", "genital": "Sinh dục", "other": "Khác"},
+            "en": {"head_neck": "Head and neck", "trunk": "Trunk", "upper_limb": "Upper limb", "lower_limb": "Lower limb",
+                   "palm_sole": "Palm / sole", "genital": "Genital", "other": "Other"}}
 
 
 def _clean(data):
@@ -157,7 +166,8 @@ def _patient_json(p):
 
 
 def _cases(db, patient_id, user):
-    rows = db.scalars(select(Case).where(Case.patient_id == patient_id).order_by(Case.created_at.desc())).all()
+    rows = db.scalars(select(Case).where(Case.patient_id == patient_id, *visible_cases())
+                      .order_by(Case.created_at.desc())).all()
     out = []
     for c in rows:
         report = c.report if c.report and c.report.status == "signed" else None
@@ -176,12 +186,16 @@ def _record_json(db, record, user, detail=False):
            "created_at": iso(record.created_at), "updated_at": iso(record.updated_at),
            "created_by_name": _name(db, record.created_by), "updated_by_name": _name(db, record.updated_by),
            "dx_final": (record.data or {}).get("dx_final"), "icd10": (record.data or {}).get("icd10"),
-           "case_count": db.scalar(select(func.count()).select_from(Case).where(Case.patient_id == record.patient_id)),
+           "case_count": _case_count(db, record.patient_id),
            "can_edit": user.role != "patient"}
     if detail:
         out["data"] = record.data or {}
         out["cases"] = _cases(db, record.patient_id, user)
     return out
+
+
+def _case_count(db, patient_id):
+    return db.scalar(select(func.count()).select_from(Case).where(Case.patient_id == patient_id, *visible_cases()))
 
 
 def _name(db, user_id):
@@ -322,8 +336,7 @@ def export_list(request: Request, lang: str = "vi", user: User = Depends(current
         p = _patient_json(r.patient)
         table.append([r.record_no, p["full_name"], p["date_of_birth"] or "", SEX["en" if en else "vi"].get(p["sex"] or "", ""),
                       p["phone"] or ""] + [_fmt((r.data or {}).get(k), FIELDS[k], en) for k, _ in fields] + [
-            db.scalar(select(func.count()).select_from(Case).where(Case.patient_id == r.patient_id)),
-            iso(r.updated_at)[:16].replace("T", " ")])
+            _case_count(db, r.patient_id), local_text(r.updated_at)])
     widths = [14, 26, 12, 8, 14] + [22] * len(fields) + [8, 17]
     content = ooxml.xlsx([("Records" if en else "Ho so", table, widths)])
     audit("record_export", user.id, "record", None, {"format": "xlsx", "count": len(rows)}, client_ip(request), db=db)
@@ -423,8 +436,8 @@ def export_record(record_id: int, request: Request, format: str = "docx", lang: 
             return c["other_diagnosis"] or L("Khác", "Other")
         return c["final_diagnosis"] if en else f'{c["final_diagnosis"]} — {CLASS_NAMES_VI.get(c["final_diagnosis"], "")}'
 
-    case_rows = [[c["code"], (c["created_at"] or "")[:10], (status_en if en else status_vi).get(c["status"], c["status"]),
-                  c["doctor_name"] or "", dx(c), (c["signed_at"] or "")[:10]] for c in cases]
+    case_rows = [[c["code"], local_text(c["created_at"], "%Y-%m-%d"), (status_en if en else status_vi).get(c["status"], c["status"]),
+                  c["doctor_name"] or "", dx(c), local_text(c["signed_at"], "%Y-%m-%d")] for c in cases]
     case_head = [L("Mã ca", "Case"), L("Ngày gửi", "Submitted"), L("Trạng thái", "Status"), L("Bác sĩ", "Doctor"),
                  L("Kết luận", "Diagnosis"), L("Ngày ký", "Signed")]
     note = L("Dữ liệu demo phục vụ khoá luận, bệnh nhân là người giả. Không dùng cho chẩn đoán thật.",
@@ -433,7 +446,7 @@ def export_record(record_id: int, request: Request, format: str = "docx", lang: 
 
     if format == "xlsx":
         sheet1 = [[L("Mục", "Section"), L("Trường", "Field"), L("Nội dung", "Value")]]
-        sheet1 += [[L("Hành chính", "Administrative"), k, v] for k, v in ident]
+        sheet1 += [[L("I. Hành chính", "I. Administrative"), k, v] for k, v in ident]
         for _, svi, sen, items in SCHEMA:
             for key, a, b, kind in items:
                 sheet1.append([sen if en else svi, b if en else a, _fmt(data.get(key), kind, en)])
@@ -469,7 +482,7 @@ def export_record(record_id: int, request: Request, format: str = "docx", lang: 
         doc.para("", space_after=240)
         signer = _name(db, record.updated_by) or ""
         doc.para(runs=[(L("Cập nhật lần cuối: ", "Last updated: "), {"size": 10}),
-                       (iso(record.updated_at)[:16].replace("T", " ") + " UTC", {"size": 10})], align="right")
+                       (local_text(record.updated_at), {"size": 10})], align="right")
         doc.para(L("Bác sĩ ghi hồ sơ", "Recording physician"), bold=True, align="right", space_after=600)
         doc.para(signer, align="right")
         content = doc.bytes()
@@ -488,7 +501,8 @@ def export_cases(request: Request, lang: str = "vi", user: User = Depends(curren
     if user.role == "patient":
         raise ApiError(403, "FORBIDDEN", "Bạn không có quyền thực hiện thao tác này")
     en = lang == "en"
-    query = select(Case)
+    tongue = "en" if en else "vi"
+    query = select(Case).where(*visible_cases())
     if user.role == "doctor":
         query = query.where(Case.doctor_id == user.id)
     rows = db.scalars(query.order_by(Case.created_at.desc())).all()
@@ -501,15 +515,15 @@ def export_cases(request: Request, lang: str = "vi", user: User = Depends(curren
     for c in rows:
         prof = c.patient.patient_profile
         r = c.report if c.report and c.report.status == "signed" else None
-        table.append([c.code, iso(c.created_at)[:16].replace("T", " "), c.status, c.patient.full_name,
+        table.append([c.code, local_text(c.created_at), CASE_STATUS[tongue].get(c.status, c.status), c.patient.full_name,
                       age_of(prof.date_of_birth) if prof and prof.date_of_birth else "",
-                      SEX["en" if en else "vi"].get(prof.sex if prof else "", ""), c.lesion_location or "",
+                      SEX[tongue].get(prof.sex if prof else "", ""), LOCATION[tongue].get(c.lesion_location or "", c.lesion_location or ""),
                       c.doctor.full_name if c.doctor else "", L("Có", "Yes") if c.is_demo else "",
                       r.ai_prediction_initial if r else "", r.ai_prediction_after if r else "",
                       (r.other_diagnosis or r.final_diagnosis) if r else "",
                       (L("Có", "Yes") if r.disagrees_with_ai else L("Không", "No")) if r else "",
-                      iso(r.signed_at)[:10] if r else ""])
-    content = ooxml.xlsx([(L("Ca kham", "Cases"), table, [15, 17, 12, 26, 6, 7, 14, 24, 8, 10, 10, 14, 10, 12])])
+                      local_text(r.signed_at, "%Y-%m-%d") if r else ""])
+    content = ooxml.xlsx([(L("Ca kham", "Cases"), table, [15, 17, 16, 26, 6, 7, 18, 24, 8, 10, 10, 14, 10, 12])])
     audit("case_export", user.id, "case", None, {"count": len(rows)}, client_ip(request), db=db)
     db.commit()
     return _download(content, f"danh-sach-ca-{date.today().isoformat()}.xlsx", "xlsx")
@@ -522,7 +536,8 @@ def search(q: str, user: User = Depends(current_user), db: Session = Depends(get
     if len(q) < 2:
         return {"cases": [], "records": [], "users": []}
     like = f"%{q}%"
-    cq = select(Case).join(User, Case.patient_id == User.id).where(or_(Case.code.ilike(like), User.full_name.ilike(like)))
+    cq = select(Case).join(User, Case.patient_id == User.id).where(
+        or_(Case.code.ilike(like), User.full_name.ilike(like)), *visible_cases())
     if user.role == "patient":
         cq = cq.where(Case.patient_id == user.id)
     elif user.role == "doctor":

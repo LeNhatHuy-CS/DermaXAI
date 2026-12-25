@@ -52,6 +52,14 @@ def jpeg(size=(300,300)):
     import io
     b=io.BytesIO(); Image.new('RGB',size,(120,80,40)).save(b,format='JPEG'); return b.getvalue()
 
+def bad_images():
+    """Hai tệp nhỏ nhưng nguy hiểm: PNG 400 triệu điểm ảnh (vài trăm KB) và JPEG bị cắt cụt giữa chừng."""
+    from PIL import Image
+    import io
+    b=io.BytesIO(); Image.new('1',(20000,20000)).save(b,format='PNG')
+    whole=jpeg((600,600))
+    return {'huge':b.getvalue(),'cut':whole[:len(whole)//2]}
+
 def create_case(client, patient):
     r=client.post('/api/v1/cases',headers=patient,json={'lesion_location':'upper_limb','symptoms':[]})
     assert r.status_code==201,r.text

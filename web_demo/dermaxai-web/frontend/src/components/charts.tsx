@@ -1,40 +1,49 @@
 // Biểu đồ SVG tự vẽ (không thư viện, chạy được khi không có mạng).
-import { useState } from "react";
-import type { ExplainTerm } from "../api/types";
-import { CONCEPT_EN, signed } from "../i18n/vi";
+import { useEffect, useRef, useState } from "react";
+import type { ConceptResult, ExplainTerm, Explanation } from "../api/types";
+import { groupName, stateName } from "../i18n/concepts";
+import { MODEL_COLOR, MODEL_DASH, MODEL_NAME, signed } from "../i18n/vi";
 import { t as tr } from "../lib/i18n";
+import { gateAt, logRatio, withMath } from "./math";
 
-/** Phân rã log-odds của GA-ECBM: cột lệch hai phía quanh 0; dương đẩy về target, âm kéo về rival. */
-export function ExplainChart({ terms, target, rival, changed }: { terms: ExplainTerm[]; target: string; rival: string; changed?: Set<string> }) {
-  const max = Math.max(0.5, ...terms.map((t) => Math.abs(t.value)));
+/** Biểu đồ "Vì sao": mỗi yếu tố một thanh, lệch về lớp mà nó ủng hộ; các phần cộng lại đúng bằng ln(p_target / p_rival). */
+export function ExplainChart({ ex, k, concepts }: { ex: Explanation; k: number; concepts: Record<string, ConceptResult> | null }) {
+  const max = Math.max(0.5, ...ex.terms.map((t) => Math.abs(t.value)));
+  const label = (t: ExplainTerm) => (t.name === "image" ? tr("Đặc điểm trong ảnh") : t.name === "label_bias" ? tr("Điểm khởi đầu") : groupName(t.name));
+  const note = (t: ExplainTerm) => {
+    if (t.name === "image") return withMath(tr("đã nhân {w}"), { w: gateAt(k, ex.image_weight_w_k) });
+    if (t.name === "label_bias") return tr("cố định cho mỗi lớp");
+    return t.verified ? tr("đã xác minh: {s}", { s: stateName(t.name, t.state) }) : tr("AI đoán: {s}", { s: stateName(t.name, concepts?.[t.name]?.prediction) });
+  };
+  const ratio = Math.exp(Math.abs(ex.log_odds));
+  const [more, less] = ex.log_odds >= 0 ? [ex.target, ex.rival] : [ex.rival, ex.target];
   return (
     <div className="xp">
       <div className="xp-axis">
-        <span>{tr("← kéo về")} {rival}</span>
-        <span>{tr("đẩy về")} {target} →</span>
+        <span>← {tr("nghiêng về {c}", { c: ex.rival })}</span>
+        <span>{tr("nghiêng về {c}", { c: ex.target })} →</span>
       </div>
-      {terms.map((t) => {
+      {ex.terms.map((t) => {
         const w = (Math.abs(t.value) / max) * 50;
-        const pos = t.value >= 0;
-        const label = CONCEPT_EN[t.name] ?? t.name;
+        const side = t.value >= 0 ? "pos" : "neg";
         return (
-          <div key={t.name} className={`xp-row ${changed?.has(t.name) ? "is-flash" : ""}`}>
-            <span className="xp-label" title={label}>
-              {label}
-              {t.verified && <em className="xp-state">= {t.state}</em>}
-              {t.name === "image" && <em className="xp-state faint">{tr("ảnh")}</em>}
+          <div key={t.name} className="xp-row">
+            <span className="xp-label">
+              {label(t)} <small>{note(t)}</small>
             </span>
+            <span className={`xp-value mono ${side}`}>{signed(t.value)}</span>
             <span className="xp-track">
               <span className="xp-zero" />
-              <span
-                className={`xp-bar ${pos ? "pos" : "neg"} ${t.verified ? "is-verified" : ""} ${t.name === "image" ? "is-image" : ""}`}
-                style={pos ? { left: "50%", width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }}
-              />
+              <span className={`xp-bar ${side} ${t.verified ? "is-verified" : ""} ${t.name === "image" ? "is-image" : ""}`} style={{ left: `${side === "pos" ? 50 : 50 - w}%`, width: `${w}%` }} />
             </span>
-            <span className={`xp-value mono ${pos ? "pos" : "neg"}`}>{signed(t.value)}</span>
           </div>
         );
       })}
+      <div className="xp-row xp-total">
+        <span className="xp-label">{withMath(tr("Tổng = {ln}"), { ln: logRatio(ex.target, ex.rival) })}</span>
+        <span className="xp-value mono">{signed(ex.log_odds)}</span>
+        <span className="muted small">{tr("Xác suất {a} gấp {n} lần {b}.", { a: more, n: ratio >= 1000 ? tr("hơn 1000") : ratio.toFixed(ratio < 10 ? 1 : 0), b: less })}</span>
+      </div>
     </div>
   );
 }
@@ -44,7 +53,32 @@ export interface Series {
   name: string;
   color: string;
   values: (number | null)[];
-  dashed?: boolean;
+  dash?: string;
+}
+
+/** Chuỗi số của một mô hình: màu và kiểu nét giống nhau ở mọi biểu đồ. */
+export const modelSeries = (key: string, values: (number | null)[]): Series => ({ key, name: MODEL_NAME[key], color: MODEL_COLOR[key], dash: MODEL_DASH[key], values });
+
+/** Mốc trục tròn số (bước 1, 2 hoặc 5 nhân luỹ thừa 10), nhiều nhất 6 mốc. */
+function niceTicks(lo: number, hi: number): number[] {
+  const raw = (hi - lo) / 5;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  const step = unit * ([1, 2, 5].find((m) => m * unit >= raw * (1 - 1e-9)) ?? 10);
+  const first = Math.ceil(lo / step - 1e-9);
+  return Array.from({ length: Math.floor(hi / step + 1e-9) - first + 1 }, (_, i) => (first + i) * step);
+}
+
+/** Bề rộng thật của khung chứa: vẽ đúng cỡ đó thì chữ trong biểu đồ không bị thu nhỏ trên điện thoại. */
+function useWidth(initial: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(initial);
+  useEffect(() => {
+    if (!ref.current) return;
+    const watch = new ResizeObserver(([box]) => setWidth(Math.max(240, Math.round(box.contentRect.width))));
+    watch.observe(ref.current);
+    return () => watch.disconnect();
+  }, []);
+  return { ref, width };
 }
 
 /** Biểu đồ đường nhiều chuỗi. x: nhãn trục ngang; yFormat: định dạng nhãn trục dọc. */
@@ -64,13 +98,13 @@ export function LineChart({
   yMax?: number;
   yFormat?: (v: number) => string;
   xTitle?: string;
-  yTitle?: string;
+  yTitle: string;
   height?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
-  const W = 640;
+  const { ref, width: W } = useWidth(640);
   const H = height;
-  const pad = { l: 52, r: 16, t: 12, b: xTitle ? 44 : 28 };
+  const pad = { l: 44, r: 12, t: 10, b: xTitle ? 44 : 28 };
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null));
   let lo = yMin ?? Math.min(...all);
   let hi = yMax ?? Math.max(...all);
@@ -82,12 +116,12 @@ export function LineChart({
   const ih = H - pad.t - pad.b;
   const px = (i: number) => pad.l + (x.length === 1 ? iw / 2 : (i / (x.length - 1)) * iw);
   const py = (v: number) => pad.t + ih - ((v - lo) / (hi - lo)) * ih;
-  const ticks = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4);
 
   return (
-    <div className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={yTitle ?? tr("Biểu đồ")} onMouseLeave={() => setHover(null)}>
-        {ticks.map((t) => (
+    <div className="chart" ref={ref}>
+      <div className="chart-y">{yTitle}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={yTitle} onMouseLeave={() => setHover(null)}>
+        {niceTicks(lo, hi).map((t) => (
           <g key={t}>
             <line x1={pad.l} x2={W - pad.r} y1={py(t)} y2={py(t)} className="grid" />
             <text x={pad.l - 8} y={py(t) + 4} textAnchor="end" className="tick">
@@ -119,8 +153,8 @@ export function LineChart({
           });
           return (
             <g key={s.key}>
-              <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dashed ? "5 4" : undefined} strokeLinejoin="round" />
-              {s.values.map((v, i) => v !== null && <circle key={i} cx={px(i)} cy={py(v)} r={hover === i ? 4.5 : 3} fill={s.color} />)}
+              <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} strokeLinejoin="round" />
+              {s.values.map((v, i) => v !== null && <circle key={i} cx={px(i)} cy={py(v)} r={hover === i ? 5 : 4} fill={s.color} className="dot" />)}
             </g>
           );
         })}
@@ -131,7 +165,10 @@ export function LineChart({
       <div className="legend">
         {series.map((s) => (
           <span key={s.key}>
-            <i style={{ background: s.color }} />
+            <svg width={22} height={8} aria-hidden>
+              <line x1={0} y1={4} x2={22} y2={4} stroke={s.color} strokeWidth={2} strokeDasharray={s.dash} />
+              <circle cx={11} cy={4} r={3} fill={s.color} />
+            </svg>
             {s.name}
             {hover !== null && s.values[hover] !== null && <b className="mono">{yFormat(s.values[hover] as number)}</b>}
           </span>
@@ -148,7 +185,7 @@ export function BarList({ rows, format = (v) => `${(v * 100).toFixed(0)}%`, colo
     <div className="probs">
       {rows.map((r) => (
         <div key={r.label} className="prob is-best">
-          <span className="prob-label" style={{ fontWeight: 400 }}>{r.label}</span>
+          <span className="prob-label" style={{ fontWeight: 400, whiteSpace: "normal" }}>{r.label}</span>
           <span className="prob-track">
             <span className="prob-fill" style={{ width: `${(r.value ?? 0) * 100}%`, background: color }} />
           </span>

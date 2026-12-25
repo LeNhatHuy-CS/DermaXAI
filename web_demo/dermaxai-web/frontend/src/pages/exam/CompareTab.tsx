@@ -2,11 +2,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { AIState, Results, SweepResult } from "../../api/types";
-import { LineChart } from "../../components/charts";
+import { StateName } from "../../components/ConceptGuide";
+import { LineChart, modelSeries } from "../../components/charts";
+import { gateAt, withMath } from "../../components/math";
 import { Button, ErrorBox, Icon, Panel, ProbBars, Spinner } from "../../components/ui";
-import { CLASS_VI, CONCEPT_EN, CONCEPT_ORDER, CONCEPT_STATES, MODEL_COLOR, MODEL_KEYS, MODEL_NAME, pct } from "../../i18n/vi";
+import { groupName, groupOriginal, stateLabel, stateName } from "../../i18n/concepts";
+import { CLASS_VI, CONCEPT_ORDER, CONCEPT_STATES, MODEL_COLOR, MODEL_KEYS, MODEL_NAME, pct } from "../../i18n/vi";
 import { orderedVerified, type Verified } from "./common";
 import { t as tr } from "../../lib/i18n";
+
+/** Ba nhóm của nút "Thử nhanh": sửa đúng ba nhóm này là đủ thấy ECBM và GA-ECBM phản ứng khác nhau (B.4). */
+const QUICK_GROUPS = ["pigment_network", "streaks", "blue_whitish_veil"];
 
 export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState }) {
   const [trial, setTrial] = useState<Verified>(ai.current_verified);
@@ -59,8 +65,7 @@ export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState
           {CONCEPT_ORDER.map((g) => (
             <label key={g} className={`trial ${trial[g] !== undefined ? "is-on" : ""}`}>
               <span className="trial-name">
-                {CONCEPT_EN[g]}
-                {truth && <em className="faint mono"> {tr("đáp án")} {truth.concepts[g]}</em>}
+                {groupName(g)} {groupOriginal(g) && <em className="faint">{groupOriginal(g)}</em>}
               </span>
               <select
                 className="select select-sm"
@@ -75,23 +80,24 @@ export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState
                 <option value="">{tr("Chưa xác minh")}</option>
                 {CONCEPT_STATES[g].map((s) => (
                   <option key={s} value={s}>
-                    {s}
-                    {truth && truth.concepts[g] === s ? tr(" (đáp án)") : ""}
+                    {truth?.concepts[g] === s ? "✓ " : ""}
+                    {stateLabel(g, s)}
                   </option>
                 ))}
               </select>
+              {truth && (
+                <span className="small muted">
+                  {tr("Đáp án:")} {stateName(g, truth.concepts[g])}
+                </span>
+              )}
             </label>
           ))}
         </div>
         {truth && (
           <div className="row small" style={{ marginTop: 12 }}>
-            <span className="muted">{tr("Gợi ý cho buổi bảo vệ:")}</span>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setTrial({ pigment_network: truth.concepts.pigment_network, streaks: truth.concepts.streaks, blue_whitish_veil: truth.concepts.blue_whitish_veil })}
-            >
-              {tr("Đáp án 3 nhóm: pigment network, streaks, blue-whitish veil")}
+            <span className="muted">{tr("Thử nhanh:")}</span>
+            <Button size="sm" className="btn-wrap" onClick={() => setTrial(Object.fromEntries(QUICK_GROUPS.map((g) => [g, truth.concepts[g]])))}>
+              {tr("Sửa đúng 3 nhóm: {list}", { list: QUICK_GROUPS.map((g) => groupName(g).toLowerCase()).join(", ") })}
             </Button>
           </div>
         )}
@@ -118,7 +124,7 @@ export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState
               <div className="model-dx">
                 <span className="mono">{r.prediction}</span>
                 <span>{CLASS_VI[r.prediction]}</span>
-                {right !== null && <span className={`verdict ${right ? "ok" : "bad"}`}>{right ? tr("✓ đúng") : "✗ sai"}</span>}
+                {right !== null && <span className={`verdict ${right ? "ok" : "bad"}`}>{right ? tr("✓ đúng") : tr("✗ sai")}</span>}
               </div>
               {changed ? (
                 <div className={`change ${harm ? "bad" : ""}`}>
@@ -137,10 +143,10 @@ export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState
                     const score = c.scores[c.prediction];
                     return (
                       <div key={g} className={`mc ${c.verified ? "is-verified" : ""}`}>
-                        <span>{CONCEPT_EN[g]}</span>
-                        <span className="mono">
-                          {c.prediction}
-                          {!c.verified && <em className="faint"> {m === "cbm" ? score.toFixed(2) : pct(score, 0)}</em>}
+                        <span title={groupOriginal(g)}>{groupName(g)}</span>
+                        <span title={c.prediction}>
+                          {stateName(g, c.prediction)}
+                          {!c.verified && <em className="faint mono"> {m === "cbm" ? score.toFixed(2) : pct(score, 0)}</em>}
                           {truth && <i className={truth.concepts[g] === c.prediction ? "ok" : "bad"} />}
                         </span>
                       </div>
@@ -150,12 +156,14 @@ export default function CompareTab({ caseId, ai }: { caseId: number; ai: AIState
                   <div className="faint small" style={{ padding: "8px 0" }}>{tr("Không có khái niệm. Sửa khái niệm không ảnh hưởng mô hình này.")}</div>
                 )}
               </div>
-              <footer className="faint small mono">
-                {r0.analyze_ms != null && <>analyze {r0.analyze_ms} ms · </>}
-                {tr("tính lại {r_elapsed_ms} ms", { r_elapsed_ms: r.elapsed_ms ?? "?" })}
-                {r.image_weight_w_k != null && <> · w(k) {r.image_weight_w_k.toFixed(3)}</>}
-                {r.optimizer_steps != null && <> · {r.optimizer_steps} {tr("bước tối ưu")}</>}
-                {m === "cbm" && <div>{tr("Điểm CBM là sigmoid từng trạng thái, không phải %.")}</div>}
+              <footer className="faint small">
+                {r0.analyze_ms != null && <div>{tr("Phân tích ảnh: {ms} ms", { ms: r0.analyze_ms })}</div>}
+                <div>
+                  {tr("Tính lại khi sửa: {ms} ms", { ms: r.elapsed_ms ?? "?" })}
+                  {r.optimizer_steps != null && <> ({r.optimizer_steps} {tr("bước tối ưu")})</>}
+                </div>
+                {r.image_weight_w_k != null && <div>{withMath(tr("Trọng số ảnh: {w}"), { w: gateAt(k, r.image_weight_w_k) })}</div>}
+                {m === "cbm" && <div>{tr("CBM chấm riêng từng trạng thái (0 đến 1), các điểm không cộng thành 100%.")}</div>}
               </footer>
             </section>
           );
@@ -205,7 +213,7 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
 
   const chart = useMemo(() => {
     if (!data) return null;
-    return MODEL_KEYS.map((m) => ({ key: m, name: MODEL_NAME[m], color: MODEL_COLOR[m], values: data.steps.map((s) => s.models[m]?.p_target ?? null), dashed: m === "blackbox" }));
+    return MODEL_KEYS.map((m) => modelSeries(m, data.steps.map((s) => s.models[m]?.p_target ?? null)));
   }, [data]);
 
   if (groups.length === 0)
@@ -230,10 +238,10 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
               run(next);
             }}
           >
-            <Icon name="shuffle" size={14} /> Ngẫu nhiên
+            <Icon name="shuffle" size={14} /> {tr("Ngẫu nhiên")}
           </Button>
           <Button size="sm" variant="primary" busy={busy} onClick={() => run()}>
-            <Icon name="play" size={12} /> Chạy
+            <Icon name="play" size={12} /> {tr("Chạy")}
           </Button>
         </>
       }
@@ -248,8 +256,8 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
         {order.map((g, i) => (
           <li key={g}>
             <span className="mono faint">{i + 1}</span>
-            <span>{CONCEPT_EN[g]}</span>
-            <span className="mono small">= {source[g]}</span>
+            <span>{groupName(g)}</span>
+            <span className="small"><StateName group={g} state={source[g]} /></span>
             <span className="order-btns">
               <button className="icon-btn" aria-label={tr("Lên")} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button className="icon-btn" aria-label={tr("Xuống")} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
@@ -262,7 +270,7 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
       {data && chart && (
         <>
           <LineChart
-            x={data.steps.map((s) => `k=${s.k}`)}
+            x={data.steps.map((s) => s.k)}
             series={chart}
             yMin={0}
             yMax={1}
@@ -270,11 +278,14 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
             xTitle={tr("Số nhóm đã xác minh")}
             yTitle={tr("Xác suất lớp {c}", { c: data.target })}
           />
-          <div className="table-wrap" style={{ marginTop: 12 }}>
+          <p className="muted small" style={{ marginTop: 16 }}>
+            {tr("Mỗi ô ghi lớp mà mô hình chọn, bên dưới là xác suất mô hình dành cho {c}.", { c: `${CLASS_VI[data.target]} (${data.target})` })}
+          </p>
+          <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>k</th>
+                  <th>{tr("Số nhóm")}</th>
                   <th>{tr("Nhóm vừa thêm")}</th>
                   {MODEL_KEYS.map((m) => (
                     <th key={m}>{MODEL_NAME[m]}</th>
@@ -285,13 +296,13 @@ function SweepBlock({ caseId, ai }: { caseId: number; ai: AIState }) {
                 {data.steps.map((s) => (
                   <tr key={s.k}>
                     <td className="mono">{s.k}</td>
-                    <td className="small">{s.k === 0 ? tr("Chưa sửa") : CONCEPT_EN[data.order[s.k - 1]]}</td>
+                    <td className="small">{s.k === 0 ? tr("Chưa sửa") : groupName(data.order[s.k - 1])}</td>
                     {MODEL_KEYS.map((m) => {
                       const r = s.models[m];
                       return (
                         <td key={m} className="mono small">
-                          <span className={truth ? (r.prediction === truth.label ? "ok-text" : "bad-text") : ""}>{r.prediction}</span>{" "}
-                          <span className="faint">{pct(r.p_target)}</span>
+                          <strong className={truth ? (r.prediction === truth.label ? "ok-text" : "bad-text") : ""}>{r.prediction}</strong>
+                          <div className="faint">{data.target} {pct(r.p_target)}</div>
                         </td>
                       );
                     })}

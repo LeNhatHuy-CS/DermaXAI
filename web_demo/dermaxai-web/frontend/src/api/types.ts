@@ -12,6 +12,7 @@ export interface User {
   last_login_at: string | null;
   avatar_url: string | null;
   settings?: { notify_cases: boolean; notify_account: boolean; must_change_password: boolean };
+  demo_mode?: boolean;
   patient_profile?: {
     date_of_birth: string | null;
     sex: string | null;

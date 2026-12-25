@@ -93,19 +93,6 @@
   backdrop-filter: saturate(1.4) blur(8px);
   border-bottom: 1px solid var(--line);
 }
-.appbar-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--text-3);
-}
-.appbar-note span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .appbar-right {
   margin-left: auto;
   display: flex;
@@ -738,7 +725,6 @@
 }
 .auth-card {
   width: 100%;
-  max-width: 400px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -887,7 +873,9 @@
   .appbar {
     padding: 0 12px;
   }
-  .appbar-note,
+  .disclaimer {
+    padding: 6px 16px;
+  }
   .user-btn-name {
     display: none;
   }
@@ -1015,7 +1003,7 @@ kbd {
   align-items: center;
   gap: 8px;
   height: 34px;
-  width: 280px;
+  width: 300px;
   padding: 0 8px 0 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--r);
@@ -1031,6 +1019,10 @@ kbd {
 }
 .quick-search span {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-align: left;
 }
 .palette-backdrop {
@@ -1315,6 +1307,7 @@ kbd {
   .sidebar,
   .appbar,
   .scrim,
+  .disclaimer,
   .banner,
   .no-print,
   .save-bar,

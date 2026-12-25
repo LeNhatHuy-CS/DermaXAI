@@ -1,6 +1,6 @@
 """Trang Tổng quan: số liệu gọn theo vai trò (bệnh nhân / bác sĩ / quản trị) cho thẻ, vòng tiến độ, biểu đồ nhỏ và lịch hẹn.
 Bệnh nhân không nhận số liệu AI (R-2)."""
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
@@ -9,26 +9,30 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..models import Case, PatientRecord, Report, User
 from ..security import current_user
-from ..services import iso
+from ..services import iso, visible_cases
 
 router = APIRouter(tags=["dashboard"])
 DAYS = 14
 
 
 def _series(db, column, where, days=DAYS):
-    """Số bản ghi mỗi ngày trong `days` ngày gần nhất (theo ngày UTC)."""
-    start = datetime.combine(date.today() - timedelta(days=days - 1), datetime.min.time())
-    rows = db.execute(select(func.date(column), func.count()).where(column >= start, *where).group_by(func.date(column))).all()
-    by_day = {str(d): n for d, n in rows}
-    return [by_day.get((start.date() + timedelta(days=i)).isoformat(), 0) for i in range(days)]
+    """Số bản ghi mỗi ngày trong `days` ngày gần nhất, tính theo ngày trên máy chủ như `today` (CSDL lưu giờ UTC)."""
+    first = date.today() - timedelta(days=days - 1)
+    start = datetime.combine(first, datetime.min.time()).astimezone(timezone.utc).replace(tzinfo=None)
+    counts = [0] * days
+    for stamp in db.scalars(select(column).where(column >= start, *where)):
+        i = (stamp.replace(tzinfo=timezone.utc).astimezone().date() - first).days
+        if i < days:
+            counts[i] += 1
+    return counts
 
 
 def _case_scope(user):
     if user.role == "patient":
-        return [Case.patient_id == user.id]
+        return [Case.patient_id == user.id, *visible_cases()]
     if user.role == "doctor":
-        return [Case.doctor_id == user.id]
-    return []
+        return [Case.doctor_id == user.id, *visible_cases()]
+    return visible_cases()
 
 
 @router.get("/dashboard")
@@ -41,11 +45,7 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
     denom = finalized + active + (counts.get("pending", 0) if user.role != "doctor" else 0)
     progress = round(100 * finalized / denom) if denom else 0
 
-    signed_where = [Report.status == "signed"]
-    if user.role == "doctor":
-        signed_where.append(Report.doctor_id == user.id)
-    elif user.role == "patient":
-        signed_where.append(Report.case_id.in_(select(Case.id).where(Case.patient_id == user.id)))
+    signed_where = [Report.status == "signed", Report.case_id.in_(select(Case.id).where(*scope))]
     created = _series(db, Case.created_at, scope)
     signed = _series(db, Report.signed_at, signed_where)
 
@@ -56,7 +56,8 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
     rq = select(Report, Case).join(Case, Case.id == Report.case_id).where(
         Report.status == "signed", Report.follow_up_date >= today, Report.follow_up_date <= until, *scope)
     for rep, case in db.execute(rq).all():
-        agenda.append({"date": iso(rep.follow_up_date), "kind": "case", "title": case.patient.full_name if user.role != "patient" else case.code,
+        who = case.patient if user.role != "patient" else case.doctor       # bệnh nhân cần biết khám lại với ai
+        agenda.append({"date": iso(rep.follow_up_date), "kind": "case", "title": who.full_name if who else case.code,
                        "sub": case.code, "to": (f"/patient/cases/{case.id}" if user.role == "patient" else f"/doctor/cases/{case.id}")})
     if True:
         rec_q = select(PatientRecord)
@@ -87,8 +88,9 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
             rec_count = rec_count.where(or_(PatientRecord.created_by == user.id,
                                             PatientRecord.patient_id.in_(select(Case.patient_id).where(Case.doctor_id == user.id))))
         out["records"] = db.scalar(rec_count)
-        out["pool"] = db.scalar(select(func.count()).select_from(Case).where(Case.status == "pending"))
-        out["pool_series"] = _series(db, Case.created_at, [Case.status == "pending"])
+        pool = [Case.status == "pending", *visible_cases()]
+        out["pool"] = db.scalar(select(func.count()).select_from(Case).where(*pool))
+        out["pool_series"] = _series(db, Case.created_at, pool)
     if user.role == "admin":
         out["users"] = dict(db.execute(select(User.role, func.count()).where(User.status == "active").group_by(User.role)).all())
         out["pending_doctors"] = db.scalar(select(func.count()).select_from(User).where(User.role == "doctor", User.status == "pending"))

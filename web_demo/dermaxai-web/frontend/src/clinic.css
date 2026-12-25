@@ -24,6 +24,40 @@
   --app-bg: #0f1318;
 }
 
+/* ============================================================ Logo (thành phần Logo trong Layout.tsx) */
+.logo {
+  --logo-0: #ff8a66;
+  --logo-1: #8cc1f9;
+  --logo-2: #5aa3f4;
+  --logo-3: #2f80e8;
+  --logo-4: #1b5ccb;
+  flex: none;
+}
+:root[data-theme="dark"] .logo {
+  --logo-0: #ff9a78;
+  --logo-1: #b4d7fc;
+  --logo-2: #7ab6f7;
+  --logo-3: #4a95f0;
+  --logo-4: #2f74dc;
+}
+/* trên nền xanh: các ô trắng đậm nhạt */
+.dash-intro .logo {
+  --logo-0: #ffb096;
+  --logo-1: #fff;
+  --logo-2: #dbe6fb;
+  --logo-3: #b9cdf6;
+  --logo-4: #9ab6f1;
+}
+:root[data-theme="dark"] .dash-intro .logo {
+  --logo-2: #c9d8f3;
+  --logo-3: #9db5e2;
+  --logo-4: #7392cf;
+}
+.brand b {
+  font-weight: inherit;
+  color: var(--accent);
+}
+
 /* ============================================================ Trang giới thiệu */
 .ym {
   background: var(--surface);
@@ -43,9 +77,7 @@
   gap: 24px;
 }
 .ym-header .brand {
-  font-size: 19px;
-  font-weight: 600;
-  color: var(--accent);
+  font-size: 20px;
 }
 .ym-nav {
   flex: 1;
@@ -100,8 +132,9 @@
   background: #1d3f86;
 }
 .ym-hero-arcs {
+  /* nằm ở khoảng trống giữa khối chữ và hình bên phải, không cắt ngang chữ */
   position: absolute;
-  left: 22%;
+  left: calc(50% - 32px);
   top: 0;
   height: 100%;
   fill: none;
@@ -174,20 +207,6 @@
 .ym-search button:hover {
   background: #f3f4f6;
   color: var(--ym-blue);
-}
-.ym-hero-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin-top: 26px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.88);
-}
-.ym-hero-facts b {
-  font-size: 20px;
-  font-weight: 600;
-  color: #fff;
-  margin-right: 4px;
 }
 .ym-hero-art {
   position: relative;
@@ -542,9 +561,63 @@
   font-size: 18px;
   font-weight: 600;
 }
-.ym-spec-detail .muted {
-  margin: 6px 0 12px;
-  font-size: 14px;
+.ym-spec-body {
+  flex: 1;
+  min-width: 0;
+}
+.ym-spec-body > p {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+.ym-spec-body > .muted {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+}
+/* mỗi trạng thái một dòng: tên, ý nghĩa, điểm của thang 7 điểm */
+.ym-states {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ym-states li {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  gap: 4px 20px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid var(--ym-border);
+}
+.ym-states li:last-child {
+  padding-bottom: 0;
+}
+.ym-state-name {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.ym-state-name code {
+  display: block;
+  font: 400 12.5px/1.5 var(--mono);
+  color: var(--text-3);
+}
+.ym-state-mean {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.ym-state-point {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ym-spec-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-3);
 }
 .ym-empty {
   margin-top: 12px;
@@ -567,6 +640,7 @@
 .ym .panel,
 .ym .lp-step,
 .ym .lp-card,
+.ym .lp-formula,
 .ym .lp-cost-box {
   border-radius: 12px;
   border-color: var(--ym-border);
@@ -790,8 +864,7 @@
 }
 .ym-footer-grid .brand {
   display: inline-flex;
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--text);
   font-size: 18px;
 }
 .ym-footer-grid a:hover {
@@ -818,6 +891,7 @@
     grid-template-columns: 1fr;
   }
   .ym-hero-art,
+  .ym-hero-arcs,
   .ym-cta-art {
     display: none;
   }
@@ -838,6 +912,171 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+@media (max-width: 640px) {
+  /* thẻ tiêu chí: bỏ biểu tượng to, tên và điểm một dòng, ý nghĩa xuống dưới */
+  .ym-spec-detail {
+    padding: 18px 16px;
+  }
+  .ym-spec-detail > .ym-spec-ico {
+    display: none;
+  }
+  .ym-states li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ym-state-mean {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* công thức: ý nghĩa xuống dưới từng số hạng */
+  .lp-formula {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 16px;
+    font-size: 14.5px;
+    overflow-x: auto;
+  }
+  .lp-formula > math {
+    margin-left: 0;
+  }
+  .lp-formula-note {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .ym-header-inner {
+    gap: 10px;
+  }
+  .ym-header .brand {
+    font-size: 17px;
+  }
+  .ym-header-actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+  .ym-header .lang-btn .icon {
+    display: none;
+  }
+  .ym-btn-outline {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+}
+
+/* ============================================================ Đăng nhập / đăng ký / quên mật khẩu:
+   đầu trang và dải xanh của trang giới thiệu, thẻ trắng chứa biểu mẫu thay chỗ hình minh hoạ */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  overflow-x: clip;
+}
+.auth-page .ym-header-actions {
+  margin-left: auto;
+}
+.auth-page .disclaimer {
+  padding-inline: max(32px, calc((100% - 1200px) / 2 + 32px));
+}
+.auth-hero {
+  --auth-top: max(40px, calc(50vh - 310px));
+  flex: 1;
+}
+.auth-hero .ym-hero-arcs {
+  left: calc(50% - 100px);
+  top: calc(var(--auth-top) - 55px);
+  height: 560px;
+}
+.auth-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  gap: 56px;
+  /* thẻ neo từ trên xuống: hiện thêm thông báo lỗi thì các ô nhập không bị xê dịch */
+  align-items: start;
+  padding-top: var(--auth-top);
+  padding-bottom: 32px;
+}
+.auth-intro {
+  padding-top: 96px;
+}
+/* biểu mẫu đăng ký dài hơn nên bắt đầu cao hơn, khối chữ bên trái vẫn đứng yên */
+.is-wide .auth-grid {
+  padding-top: 40px;
+}
+.is-wide .auth-intro {
+  padding-top: calc(var(--auth-top) + 56px);
+}
+.auth-intro h2 {
+  font-size: 40px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.auth-intro > p {
+  max-width: 480px;
+}
+.auth-panel {
+  width: min(464px, 100%);
+  justify-self: end;
+  padding: 32px;
+  border: 1px solid var(--ym-border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 56px rgba(8, 30, 80, 0.28);
+}
+.auth-fade {
+  animation: rise-in 0.35s var(--ease) backwards;
+}
+.is-wide .auth-panel {
+  width: 100%;
+}
+.auth-panel .input,
+.auth-panel .select,
+.auth-panel .btn {
+  height: 40px;
+}
+.auth-panel .input-addon {
+  top: 6px;
+}
+.auth-panel .tabs {
+  margin-bottom: 4px;
+}
+.auth-panel .check input {
+  margin-left: 0;
+}
+.auth-title p {
+  text-wrap: pretty;
+}
+@media (max-width: 980px) {
+  .auth-grid {
+    grid-template-columns: 1fr;
+  }
+  .auth-intro {
+    display: none;
+  }
+  .auth-panel {
+    justify-self: center;
+  }
+  .is-wide .auth-panel {
+    width: min(520px, 100%);
+  }
+}
+@media (max-width: 760px) {
+  .auth-page .disclaimer {
+    padding-inline: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .auth-grid,
+  .is-wide .auth-grid {
+    padding: 20px 16px 32px;
+  }
+  .auth-panel {
+    padding: 24px 20px;
+  }
+}
 
 /* ============================================================ Khung ứng dụng: phẳng, sạch như web y tế */
 .app::before {
@@ -853,7 +1092,7 @@
   border-right-color: var(--ym-border);
 }
 .app .sidebar .brand {
-  color: var(--accent);
+  font-size: 16px;
 }
 .app .appbar {
   background: var(--surface);

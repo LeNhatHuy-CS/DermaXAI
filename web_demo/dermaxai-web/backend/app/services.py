@@ -1,11 +1,14 @@
-"""Nghiệp vụ dùng chung: tải ca theo quyền (mục 5.3), chuyển đối tượng sang JSON."""
-from datetime import date
+"""Nghiệp vụ dùng chung: tải ca theo quyền (mục 5.3), kiểm ảnh tải lên, chuyển đối tượng sang JSON."""
+import io
+from datetime import date, datetime, timezone
 
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import func, select
 
+from . import config
 from .db import utcnow
 from .models import AIResult, Case, ConceptReview, User
-from .security import ApiError, forbid, not_found
+from .security import ApiError, forbid, invalid, not_found
 
 CLASS_NAMES_VI = {"BCC": "Ung thư biểu mô tế bào đáy", "NEV": "Nốt ruồi", "MEL": "U hắc tố",
                   "MISC": "Nhóm khác", "SK": "Dày sừng tiết bã", "OTHER": "Khác"}
@@ -14,6 +17,15 @@ EDITABLE_STATUSES = ("assigned", "analyzed", "reviewing")
 
 def iso(value):
     return value.isoformat() if value else None
+
+
+def local_text(value, fmt="%Y-%m-%d %H:%M"):
+    """CSDL lưu giờ UTC. Tệp xuất cho người đọc phải ghi theo giờ của máy chủ, nếu không sẽ lệch với ngày giờ hiện trên web."""
+    if not value:
+        return ""
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    return value.replace(tzinfo=timezone.utc).astimezone().strftime(fmt)
 
 
 def age_of(birth):
@@ -43,6 +55,7 @@ def user_json(user, with_profile=False):
            "avatar_url": avatar_url(user)}
     if with_profile:
         out["settings"] = user_settings(user)
+        out["demo_mode"] = config.DEMO_MODE            # giao diện ẩn các lối vào trang ca mẫu khi tắt
         p = user.patient_profile
         d = user.doctor_profile
         out["patient_profile"] = None if p is None else {
@@ -54,10 +67,42 @@ def user_json(user, with_profile=False):
     return out
 
 
+# ---------------------------------------------------------------- ảnh tải lên
+def open_image(raw, formats, bad_file, bad_format):
+    """Mở và giải mã trọn vẹn một ảnh tải lên. Tệp cắt cụt hoặc bung ra quá nhiều điểm ảnh bị từ chối ngay tại đây (422),
+    không để lỗi đến lúc chạy AI hay tạo ảnh thu nhỏ."""
+    too_big = invalid(f"Ảnh quá lớn: tối đa {config.MAX_IMAGE_PIXELS // 1_000_000} triệu điểm ảnh")
+    try:
+        image = Image.open(io.BytesIO(raw))
+        if image.format == "MPO":            # ảnh điện thoại chụp HDR: tệp JPEG có kèm khung phụ
+            image.format = "JPEG"
+        if image.format not in formats:
+            raise invalid(bad_format)
+        if image.width * image.height > config.MAX_IMAGE_PIXELS:
+            raise too_big
+        image.load()
+    except Image.DecompressionBombError:
+        raise too_big
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+        raise invalid(bad_file)
+    return image
+
+
 # ---------------------------------------------------------------- quyền trên ca
+def visible_cases():
+    """Điều kiện SQL cho mọi truy vấn liệt kê hoặc đếm ca. DEMO_MODE=false thì bỏ ca mẫu Derm7pt đã tạo từ trước: ảnh của
+    bộ dữ liệu không được hiện trên web công khai (NT-5, NF-09)."""
+    return [] if config.DEMO_MODE else [Case.is_demo.is_(False)]
+
+
+def hidden_case(case):
+    """Bản của visible_cases() cho một ca đã tải: ca mẫu khi DEMO_MODE=false coi như không tồn tại."""
+    return case.is_demo and not config.DEMO_MODE
+
+
 def get_case(db, case_id):
     case = db.get(Case, case_id)
-    if case is None:
+    if case is None or hidden_case(case):
         raise not_found("Không tìm thấy ca khám")
     return case
 

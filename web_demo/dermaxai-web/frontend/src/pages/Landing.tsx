@@ -1,10 +1,15 @@
 import { useRef, useState } from "react";
 import * as L from "lucide-react";
 import { Link } from "react-router-dom";
-import type { Pair, ThesisSummary } from "../api/types";
+import type { ThesisSummary } from "../api/types";
+import { ConceptMeaning, pointsNote } from "../components/ConceptGuide";
 import { Brand } from "../components/Layout";
-import { ChecklistMeter, ErrorBox, PrefToggles, ProbBars, Spinner } from "../components/ui";
-import { CONCEPT_EN, CONCEPT_ORDER, CONCEPT_STATES, CONCEPT_VI, DISCLAIMER, MODEL_COLOR, MODEL_NAME, num } from "../i18n/vi";
+import { DiagnosisTable, InterventionTable } from "../components/ResultTables";
+import { LineChart, modelSeries } from "../components/charts";
+import { PosteriorFormula, SYM, gateAt, withMath } from "../components/math";
+import { ChecklistMeter, ErrorBox, HeroArcs, PrefToggles, ProbBars, Spinner } from "../components/ui";
+import { CONCEPT_INFO, groupName, groupOriginal, stateName } from "../i18n/concepts";
+import { CLASSES, CONCEPT_EN, CONCEPT_ORDER, CONCEPT_STATES, CONCEPT_VI, DISCLAIMER } from "../i18n/vi";
 import { useApi } from "../lib/hooks";
 import { t as tr } from "../lib/i18n";
 
@@ -49,24 +54,13 @@ const INTERVENTION_STEPS = [
   },
 ];
 
-const HARM_MODELS: { key: "ga_ecbm" | "ecbm" | "cbm"; dash?: string }[] = [
-  { key: "ga_ecbm" },
-  { key: "ecbm", dash: "6 4" },
-  { key: "cbm", dash: "2 3" },
-];
-
-function fmtPair(pair: Pair | null | undefined, digits = 3): string {
-  if (!pair) return "—";
-  return `${num(pair[0], digits)} ± ${num(pair[1], digits)}`;
-}
-
 function GateChart({ weights }: { weights: number[] }) {
   const width = 420;
-  const height = 210;
+  const height = 218;
   const padL = 40;
   const padR = 16;
   const padT = 22;
-  const padB = 34;
+  const padB = 42;
   const innerW = width - padL - padR;
   const innerH = height - padT - padB;
   const maxVal = 1.0;
@@ -95,105 +89,19 @@ function GateChart({ weights }: { weights: number[] }) {
           <g key={idx}>
             <rect x={x} y={y} width={barW} height={barH} rx={3} fill="var(--ga)" />
             <text x={x + barW / 2} y={y - 6} textAnchor="middle" fontSize={9.5} fill="var(--text-2)" fontFamily="var(--mono)">
-              {val.toFixed(2)}
+              {val.toFixed(3)}
             </text>
-            <text x={x + barW / 2} y={height - 12} textAnchor="middle" fontSize={11} fill="var(--text-2)" fontFamily="var(--mono)">
+            <text x={x + barW / 2} y={height - 26} textAnchor="middle" fontSize={11} fill="var(--text-2)" fontFamily="var(--mono)">
               {idx}
             </text>
           </g>
         );
       })}
       <line x1={padL} y1={padT + innerH} x2={width - padR} y2={padT + innerH} stroke="var(--line-strong)" strokeWidth={1} />
-      <text x={padL + innerW / 2} y={height - 1} textAnchor="middle" fontSize={10.5} fill="var(--text-3)">
+      <text x={padL + innerW / 2} y={height - 5} textAnchor="middle" fontSize={10.5} fill="var(--text-3)">
         {tr("Số nhóm đã xác minh (k)")}
       </text>
     </svg>
-  );
-}
-
-function HarmLineChart({ kList, harm }: { kList: number[]; harm: Record<string, (number | null)[]> }) {
-  const width = 680;
-  const height = 270;
-  const padL = 48;
-  const padR = 24;
-  const padT = 20;
-  const padB = 42;
-  const innerW = width - padL - padR;
-  const innerH = height - padT - padB;
-  const ks = kList.filter((k) => k >= 1);
-  const minK = Math.min(...ks);
-  const maxK = Math.max(...ks);
-  const maxY = 40;
-  const yTicks = [0, 10, 20, 30, 40];
-
-  const xOf = (k: number) => padL + ((k - minK) / Math.max(1, maxK - minK)) * innerW;
-  const yOf = (v: number) => padT + innerH * (1 - v / maxY);
-
-  if (ks.length === 0) return null;
-
-  return (
-    <div>
-      <svg className="lp-chart-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={tr("Biểu đồ đường tỉ lệ đúng sang sai theo số nhóm khái niệm đã sửa k từ 1 đến 7")}>
-        {yTicks.map((t) => {
-          const y = yOf(t);
-          return (
-            <g key={t}>
-              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="var(--line)" strokeWidth={1} />
-              <text x={padL - 8} y={y + 4} textAnchor="end" fontSize={11} fill="var(--text-3)" fontFamily="var(--mono)">
-                {t}%
-              </text>
-            </g>
-          );
-        })}
-        {ks.map((k) => {
-          const x = xOf(k);
-          return (
-            <g key={k}>
-              <line x1={x} y1={padT} x2={x} y2={padT + innerH} stroke="var(--line)" strokeWidth={1} strokeDasharray="2 3" />
-              <text x={x} y={padT + innerH + 18} textAnchor="middle" fontSize={11} fill="var(--text-2)" fontFamily="var(--mono)">
-                {k}
-              </text>
-            </g>
-          );
-        })}
-        <line x1={padL} y1={padT + innerH} x2={width - padR} y2={padT + innerH} stroke="var(--line-strong)" strokeWidth={1} />
-        <text x={padL + innerW / 2} y={height - 6} textAnchor="middle" fontSize={11.5} fill="var(--text-3)">
-          {tr("Số nhóm khái niệm được sửa về đúng (k)")}
-        </text>
-        {HARM_MODELS.map(({ key, dash }) => {
-          const series = harm[key] ?? [];
-          const pts: { k: number; v: number }[] = [];
-          kList.forEach((k, i) => {
-            const v = series[i];
-            if (k >= 1 && v !== null && v !== undefined) pts.push({ k, v });
-          });
-          if (pts.length === 0) return null;
-          const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(p.k).toFixed(1)} ${yOf(p.v).toFixed(1)}`).join(" ");
-          const color = MODEL_COLOR[key];
-          return (
-            <g key={key}>
-              <path d={d} fill="none" stroke={color} strokeWidth={2.4} strokeDasharray={dash} strokeLinejoin="round" strokeLinecap="round" />
-              {pts.map((p) => (
-                <circle key={p.k} cx={xOf(p.k)} cy={yOf(p.v)} r={3.5} fill={color} stroke="var(--surface)" strokeWidth={1.2}>
-                  <title>{`${MODEL_NAME[key]} (k=${p.k}): ${p.v.toFixed(1)}%`}</title>
-                </circle>
-              ))}
-            </g>
-          );
-        })}
-      </svg>
-      <div className="lp-legend">
-        {HARM_MODELS.map(({ key, dash }) => (
-          <span key={key} className="lp-legend-item">
-            <svg width={22} height={10} aria-hidden>
-              <line x1={0} y1={5} x2={22} y2={5} stroke={MODEL_COLOR[key]} strokeWidth={2.5} strokeDasharray={dash} />
-              <circle cx={11} cy={5} r={2.8} fill={MODEL_COLOR[key]} />
-            </svg>
-            <span>{MODEL_NAME[key]}</span>
-          </span>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -247,13 +155,12 @@ export default function Landing() {
   const [picked, setPicked] = useState<string>(CONCEPT_ORDER[0]);
 
   const totalStates = CONCEPT_ORDER.reduce((sum, g) => sum + CONCEPT_STATES[g].length, 0);
+  const combos = CONCEPT_ORDER.reduce((prod, g) => prod * CONCEPT_STATES[g].length, 1);
   const gateWeights = data?.gate_w && data.gate_w.length > 0 ? data.gate_w : null;
-  const match = (g: string) => {
-    const k = fold(q.trim());
-    if (!k) return true;
-    return [CONCEPT_EN[g], CONCEPT_VI[g], g, ...CONCEPT_STATES[g]].some((v) => fold(v).includes(k));
-  };
-  const shown = CONCEPT_ORDER.filter(match);
+  const names = (g: string) => [CONCEPT_EN[g], CONCEPT_VI[g], g, ...CONCEPT_STATES[g], ...CONCEPT_INFO[g].states.map((s) => s.name)];
+  const hits = (norm: (v: string) => string) => CONCEPT_ORDER.filter((g) => names(g).some((v) => norm(v).includes(norm(q.trim()))));
+  const exact = hits((v) => v.normalize("NFC").toLowerCase()); // gõ có dấu thì phân biệt "màng" với "mạng"
+  const shown = exact.length ? exact : hits(fold);
 
   function search(e: React.FormEvent) {
     e.preventDefault();
@@ -266,7 +173,7 @@ export default function Landing() {
     <div ref={rootRef} className="lp-page ym">
       <header className="ym-header">
         <div className="lp-container ym-header-inner">
-          <Brand />
+          <Brand size={32} />
           <nav className="ym-nav" aria-label={tr("Điều hướng nội dung")}>
             <a href="#danh-cho-ai">{tr("Dành cho ai")}</a>
             <a href="#thang-7-diem">{tr("Thang 7 điểm")}</a>
@@ -286,10 +193,7 @@ export default function Landing() {
       <main>
         {/* 1. Hero: dải xanh, ô tìm kiếm lớn */}
         <section className="ym-hero">
-          <svg className="ym-hero-arcs" viewBox="0 0 600 520" aria-hidden>
-            <path d="M190 20 C 60 160, 60 360, 190 500" />
-            <path d="M250 60 C 150 180, 150 340, 250 460" />
-          </svg>
+          <HeroArcs />
           <div className="lp-container ym-hero-grid">
             <div className="ym-hero-text">
               <h1>{tr("Hỗ trợ bác sĩ đọc ảnh soi da")}</h1>
@@ -300,17 +204,6 @@ export default function Landing() {
                   <L.Search size={20} />
                 </button>
               </form>
-              <div className="ym-hero-facts">
-                <span>
-                  <b>395</b> {tr("ca test Derm7pt")}
-                </span>
-                <span>
-                  <b>7</b> {tr("tiêu chí, {n} trạng thái", { n: totalStates })}
-                </span>
-                <span>
-                  <b>2.1%</b> {tr("đúng → sai khi sửa 1–3 nhóm")}
-                </span>
-              </div>
             </div>
             <div className="ym-hero-art" aria-label={tr("Khung màn hình khám minh hoạ")}>
               <div className="ym-blob" />
@@ -326,15 +219,15 @@ export default function Landing() {
                   <div>
                     <div className="lp-mock-block-head">
                       <span>{tr("Xác suất 5 lớp (GA-ECBM)")}</span>
-                      <span className="mono faint">w(3) = 0.625</span>
+                      <span>{withMath("{w}", { w: gateAt(3, 0.625) })}</span>
                     </div>
                     <ProbBars probabilities={HERO_PROBS} color="var(--ga)" />
                   </div>
                   <div className="lp-mock-concepts">
                     {HERO_CONCEPTS.slice(0, 4).map((row) => (
                       <div key={row.group} className={`lp-mock-row ${row.verified ? "is-verified" : ""}`}>
-                        <span className="lp-mock-cname">{CONCEPT_VI[row.group]}</span>
-                        <span className="lp-mock-cstate">{row.state}</span>
+                        <span className="lp-mock-cname">{groupName(row.group)}</span>
+                        <span className="lp-mock-cstate">{stateName(row.group, row.state)}</span>
                         <span className={`lp-mock-cstatus ${row.verified ? "is-on" : ""}`}>{row.verified ? tr("đã xác nhận") : tr("AI tự suy")}</span>
                       </div>
                     ))}
@@ -445,7 +338,7 @@ export default function Landing() {
             <div className="ym-head">
               <div>
                 <h2>{tr("7 tiêu chí của thang 7 điểm")}</h2>
-                <p>{tr("Dữ liệu Derm7pt: 7 nhóm khái niệm rời rạc, tổng cộng {n} trạng thái. Bác sĩ xác nhận hoặc chỉnh từng nhóm độc lập.", { n: totalStates })}</p>
+                <p>{tr("Bảy dấu hiệu bác sĩ tìm trên ảnh soi da để phát hiện u hắc tố. Dấu hiệu bất thường được cộng 1 hoặc 2 điểm, tổng từ 3 điểm trở lên thì nghi u hắc tố. Chọn một tiêu chí để xem ý nghĩa.")}</p>
               </div>
               {q && (
                 <button type="button" className="ym-pill is-ghost" onClick={() => setQ("")}>
@@ -462,8 +355,8 @@ export default function Landing() {
                     <span className="ym-spec-ico">
                       <Ico size={28} strokeWidth={1.6} />
                     </span>
-                    <span className="ym-spec-name">{CONCEPT_VI[g]}</span>
-                    <span className="ym-spec-en">{CONCEPT_EN[g]}</span>
+                    <span className="ym-spec-name">{groupName(g)}</span>
+                    {groupOriginal(g) && <span className="ym-spec-en">{groupOriginal(g)}</span>}
                   </button>
                 );
               })}
@@ -473,20 +366,9 @@ export default function Landing() {
               <span className="ym-spec-ico is-big">
                 <PickedIcon size={34} strokeWidth={1.6} />
               </span>
-              <div>
-                <h3>
-                  {CONCEPT_VI[picked]} <span className="faint">· {CONCEPT_EN[picked]}</span>
-                </h3>
-                <p className="muted">{tr("{n} trạng thái bác sĩ có thể chọn khi xác nhận nhóm này:", { n: CONCEPT_STATES[picked].length })}</p>
-                <div className="lp-state-list">
-                  {CONCEPT_STATES[picked].map((st) => (
-                    <span key={st} className="lp-state-pill">
-                      {st}
-                    </span>
-                  ))}
-                </div>
-              </div>
+              <ConceptMeaning group={picked} />
             </div>
+            <p className="ym-spec-note">{pointsNote()}</p>
           </div>
         </section>
 
@@ -503,36 +385,34 @@ export default function Landing() {
               <div>
                 <ul className="lp-points">
                   <li>
-                    <strong>{tr("Giữ hai năng lượng ảnh:")}</strong> {tr("mô hình giữ năng lượng ảnh–nhãn")} <span className="mono">E_class(x, y)</span> {tr("và năng lượng ảnh–khái niệm")} <span className="mono">E_j(x, s)</span> từ thiết kế của ECBM.
+                    <strong>{tr("Giữ hai năng lượng ảnh:")}</strong> {withMath(tr("mô hình giữ năng lượng ảnh–nhãn {imageLabel} và năng lượng ảnh–khái niệm {imageConcept} từ thiết kế của ECBM."), SYM)}
                   </li>
                   <li>
-                    <strong>{tr("Bảng điểm cộng thay mạng MLP:")}</strong> {tr("năng lượng khái niệm–nhãn được thay bằng bảng điểm cộng")} <span className="mono">θ_j(y, s)</span> {tr("và độ lệch nhãn")} <span className="mono">b_y</span>, giúp các nhóm khái niệm tách rời khi cố định nhãn.
+                    <strong>{tr("Bảng điểm cộng thay mạng MLP:")}</strong> {withMath(tr("năng lượng khái niệm–nhãn được thay bằng bảng điểm cộng {table} và độ lệch nhãn {bias}, giúp các nhóm khái niệm tách rời khi cố định nhãn."), SYM)}
                   </li>
                   <li>
-                    <strong>{tr("Cổng trọng số ảnh giảm theo k:")}</strong> {tr("cổng")} <span className="mono">w(k) = exp(−Σ softplus(a_i))</span> giảm dần theo số nhóm đã xác minh k, giữ thông tin ảnh khi mới sửa ít tiêu chí.
+                    <strong>{withMath(tr("Cổng trọng số ảnh giảm theo {k}:"), SYM)}</strong> {withMath(tr("cổng {gate} giảm dần theo số nhóm đã xác minh {k}, giữ thông tin ảnh khi mới sửa ít tiêu chí."), SYM)}
                   </li>
                   <li>
-                    <strong>{tr("Hậu nghiệm chính xác dạng đóng:")}</strong> nhóm đã xác minh được gán đúng trạng thái bác sĩ chọn; nhóm chưa xác minh được cộng trên mọi trạng thái hợp lệ (<span className="mono">logsumexp</span>) mà không cần tối ưu lặp.
+                    <strong>{tr("Hậu nghiệm chính xác dạng đóng:")}</strong> {withMath(tr("nhóm đã xác minh được gán đúng trạng thái bác sĩ chọn; nhóm chưa xác minh được cộng trên mọi trạng thái hợp lệ ({logSumExp}) mà không cần tối ưu lặp."), SYM)}
                   </li>
                 </ul>
-                <pre className="mono lp-formula">{`log p(y | x, c*) = const − w(k)·E_class(x, y) + b_y
-  + Σ_{j ∈ S} [ −E_j(x, c*_j) + θ_j(y, c*_j) ]
-  + Σ_{j ∉ S} logsumexp_s [ −E_j(x, s) + θ_j(y, s) ]`}</pre>
+                <PosteriorFormula />
                 <div className="lp-cost-row">
                   <div className="lp-cost-box">
-                    <div className="lp-cost-val">56</div>
-                    <div className="lp-cost-label">{tr("Số hạng khái niệm–nhãn của GA-ECBM trên thiết lập nhị phân Derm7pt trong bài báo")}</div>
+                    <div className="lp-cost-val">{(totalStates * CLASSES.length).toLocaleString("en-US")}</div>
+                    <div className="lp-cost-label">{tr("Số hạng khái niệm–nhãn của GA-ECBM: {n} trạng thái × {c} lớp", { n: totalStates, c: CLASSES.length })}</div>
                   </div>
                   <div className="lp-cost-box">
-                    <div className="lp-cost-val">17,280</div>
-                    <div className="lp-cost-label">{tr("Số hạng nếu liệt kê toàn bộ 8,640 cấu hình khái niệm")}</div>
+                    <div className="lp-cost-val">{(combos * CLASSES.length).toLocaleString("en-US")}</div>
+                    <div className="lp-cost-label">{tr("Số hạng nếu liệt kê mọi tổ hợp khái niệm: {n} tổ hợp × {c} lớp", { n: combos.toLocaleString("en-US"), c: CLASSES.length })}</div>
                   </div>
                 </div>
               </div>
 
               <div className="panel">
                 <div className="panel-head">
-                  <h3 className="panel-title">Trọng số ảnh w(k) theo số nhóm đã xác minh</h3>
+                  <h3 className="panel-title">{tr("Trọng số ảnh w(k) theo số nhóm đã xác minh")}</h3>
                 </div>
                 {loading && !data ? (
                   <Spinner label={tr("Đang tải trọng số cổng")} />
@@ -540,12 +420,14 @@ export default function Landing() {
                   <>
                     <GateChart weights={gateWeights} />
                     <p className="small muted" style={{ marginTop: 10 }}>
-                      Từ <span className="mono">w(0) = {gateWeights[0].toFixed(3)}</span> {tr("giảm dần xuống")}{" "}
-                      <span className="mono">w({gateWeights.length - 1}) = {gateWeights[gateWeights.length - 1].toFixed(3)}</span>. Giá trị lấy trực tiếp từ checkpoint đang chạy trên web.
+                      {withMath(tr("Từ {start} giảm dần xuống {end}. Giá trị lấy trực tiếp từ checkpoint đang chạy trên web."), {
+                        start: gateAt(0, gateWeights[0]),
+                        end: gateAt(gateWeights.length - 1, gateWeights[gateWeights.length - 1]),
+                      })}
                     </p>
                   </>
                 ) : (
-                  <p className="small muted">Không có dữ liệu cổng w(k) từ API.</p>
+                  <p className="small muted">{tr("Không có dữ liệu cổng w(k) từ API.")}</p>
                 )}
               </div>
             </div>
@@ -579,7 +461,7 @@ export default function Landing() {
             <div className="lp-section-head">
               <h2 className="lp-section-title">{tr("Kết quả thực nghiệm")}</h2>
               <p className="lp-section-sub">
-                {tr("Số liệu được tải trực tiếp từ API công khai của hệ thống. Black-box đạt Macro F1 cao nhất khi chưa sửa khái niệm; bảng dưới trình bày cả hiệu năng ban đầu và mức thay đổi khi sửa khái niệm về đúng.")}
+                {tr("Black-box đạt Macro F1 cao nhất khi chưa sửa khái niệm. Hai bảng dưới cho thấy hiệu năng ban đầu và mức thay đổi khi sửa khái niệm về đúng.")}
               </p>
             </div>
 
@@ -591,90 +473,38 @@ export default function Landing() {
               <div className="stack">
                 <div className="panel panel-flush">
                   <div className="panel-head">
-                    <h3 className="panel-title">{tr("Bảng A.1 — Chẩn đoán khi chưa sửa khái niệm")}</h3>
+                    <h3 className="panel-title">{tr("Chẩn đoán khi chưa sửa khái niệm")}</h3>
                   </div>
-                  <div className="table-wrap">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>{tr("Mô hình")}</th>
-                          <th className="num">Accuracy</th>
-                          <th className="num">Macro F1</th>
-                          <th className="num">ROC-AUC</th>
-                          <th className="num">Concept acc.</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.main.map((row) => (
-                          <tr key={row.model}>
-                            <td>
-                              <span className="lp-model-cell">
-                                <span className="lp-swatch" style={{ background: MODEL_COLOR[row.model] }} />
-                                {MODEL_NAME[row.model] ?? row.model}
-                              </span>
-                            </td>
-                            <td className="num">{fmtPair(row.accuracy, 3)}</td>
-                            <td className="num">{fmtPair(row.f1_macro, 3)}</td>
-                            <td className="num">{fmtPair(row.roc_auc, 3)}</td>
-                            <td className="num">{fmtPair(row.concept_accuracy, 3)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <DiagnosisTable data={data} />
                 </div>
 
                 <div className="panel panel-flush">
                   <div className="panel-head">
-                    <h3 className="panel-title">Bảng A.2 — Khi sửa khái niệm về đúng (trung bình k = 1–3, % trên toàn bộ ca test)</h3>
+                    <h3 className="panel-title">{tr("Khi sửa khái niệm về đúng")}</h3>
                   </div>
-                  <div className="table-wrap">
-                    <table className="table">
-                      <thead>
-                        <tr>
-                          <th>{tr("Mô hình")}</th>
-                          <th className="num">Sai → đúng (%)</th>
-                          <th className="num">Đúng → sai (%)</th>
-                          <th className="num">Accuracy (k = 1–3)</th>
-                          <th className="num">Thay đổi (điểm %)</th>
-                          <th className="num">Accuracy (k = 7)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.intervention.map((row) => (
-                          <tr key={row.model}>
-                            <td>
-                              <span className="lp-model-cell">
-                                <span className="lp-swatch" style={{ background: MODEL_COLOR[row.model] }} />
-                                {MODEL_NAME[row.model] ?? row.model}
-                              </span>
-                            </td>
-                            <td className="num">{fmtPair(row.help, 1)}</td>
-                            <td className="num">{fmtPair(row.harm, 1)}</td>
-                            <td className="num">{fmtPair(row.accuracy_1_3, 3)}</td>
-                            <td className="num">
-                              {row.delta[0] > 0 ? `+${num(row.delta[0], 1)}` : num(row.delta[0], 1)} ± {num(row.delta[1], 1)}
-                            </td>
-                            <td className="num">{fmtPair(row.accuracy_7, 3)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <InterventionTable data={data} />
                 </div>
 
                 <div className="panel">
                   <div className="panel-head">
-                    <h3 className="panel-title">{tr("Tỉ lệ đúng → sai theo k")}</h3>
+                    <h3 className="panel-title">{tr("Tỉ lệ Đúng → Sai theo số nhóm được sửa")}</h3>
                   </div>
-                  <HarmLineChart kList={data.by_k.k} harm={data.by_k.harm} />
+                  <LineChart
+                    x={data.by_k.k}
+                    series={["ga_ecbm", "cbm", "ecbm"].map((m) => modelSeries(m, data.by_k.harm[m]))}
+                    yMin={0}
+                    yMax={40}
+                    yFormat={(v) => `${v.toFixed(0)}%`}
+                    xTitle={tr("Số nhóm khái niệm được sửa (k)")}
+                    yTitle={tr("% tổng số ca đổi từ đúng thành sai")}
+                  />
                 </div>
 
                 <div className="lp-reading">
                   <div className="lp-reading-title">{tr("Đọc kết quả")}</div>
-                  <p className="lp-reading-text">{data.reading}</p>
+                  <p className="lp-reading-text">{tr(data.reading)}</p>
                 </div>
-                <p className="lp-source">{tr("Nguồn:")} {data.source}</p>
+                <p className="lp-source">{tr("Nguồn:")} {tr(data.source)}</p>
               </div>
             ) : null}
           </div>
@@ -690,7 +520,7 @@ export default function Landing() {
             {data && data.limitations.length > 0 ? (
               <ul className="lp-limits">
                 {data.limitations.map((item, idx) => (
-                  <li key={idx}>{item}</li>
+                  <li key={idx}>{tr(item)}</li>
                 ))}
               </ul>
             ) : loading ? (
@@ -699,7 +529,7 @@ export default function Landing() {
               <p className="muted">{tr("Không tải được danh sách giới hạn từ API.")}</p>
             )}
             <div className="notice notice-warn lp-limit-note">
-              <strong>{tr("Không dùng để chẩn đoán thật.")}</strong> Hệ thống chỉ phục vụ nghiên cứu khoá luận và minh hoạ quy trình bác sĩ kiểm tra khái niệm.
+              <strong>{tr("Không dùng để chẩn đoán thật.")}</strong> {tr("Hệ thống chỉ phục vụ nghiên cứu khoá luận và minh hoạ quy trình bác sĩ kiểm tra khái niệm.")}
             </div>
           </div>
         </section>
@@ -785,7 +615,7 @@ export default function Landing() {
       <footer className="ym-footer">
         <div className="lp-container ym-footer-grid">
           <div>
-            <Brand />
+            <Brand size={32} />
             <p>
               <b>{tr("Khoá luận tốt nghiệp")}</b> · {tr("Khoa Công nghệ thông tin, Đại học Tôn Đức Thắng")}
             </p>

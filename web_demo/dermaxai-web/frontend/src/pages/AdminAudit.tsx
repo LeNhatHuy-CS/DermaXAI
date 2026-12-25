@@ -19,22 +19,33 @@ interface LogRow {
   ip: string | null;
 }
 
+// Mọi mã backend ghi qua audit() phải có nhãn ở đây (backend/tests/test_english.py kiểm).
 export const ACTION_VI: Record<string, string> = {
+  account_delete: tr("Tự xoá tài khoản"),
   ai_analyze: tr("AI phân tích ảnh"),
   ai_error: tr("Lỗi AI"),
-  case_assign: "Giao ca",
+  avatar_update: tr("Đổi ảnh đại diện"),
+  case_assign: tr("Giao ca"),
   case_cancel: tr("Huỷ ca"),
   case_claim: tr("Nhận ca"),
   case_create: tr("Tạo ca"),
+  case_export: tr("Xuất danh sách ca"),
   concept_update: tr("Sửa khái niệm"),
   demo_case_create: tr("Tạo ca mẫu"),
   image_upload: tr("Tải ảnh"),
   login_failed: tr("Đăng nhập sai"),
   login_locked: tr("Khoá đăng nhập"),
   login_success: tr("Đăng nhập"),
+  logout_all: tr("Đăng xuất mọi thiết bị"),
   password_change: tr("Đổi mật khẩu"),
+  password_reset: tr("Đặt mật khẩu mới"),
+  password_reset_request: tr("Quên mật khẩu"),
   permission_denied: tr("Truy cập bị từ chối"),
   profile_update: tr("Sửa hồ sơ"),
+  record_create: tr("Lập bệnh án"),
+  record_delete: tr("Xoá bệnh án"),
+  record_export: tr("Xuất bệnh án"),
+  record_update: tr("Sửa bệnh án"),
   register_doctor: tr("Bác sĩ đăng ký"),
   register_patient: tr("Bệnh nhân đăng ký"),
   report_draft: tr("Lưu nháp kết luận"),
@@ -45,7 +56,11 @@ export const ACTION_VI: Record<string, string> = {
   user_unlock: tr("Mở khoá tài khoản"),
   user_reject: tr("Từ chối bác sĩ"),
   user_reset_password: tr("Đặt lại mật khẩu"),
+  user_update: tr("Sửa thông tin người dùng"),
+  user_delete: tr("Xoá tài khoản"),
 };
+
+const TARGET_VI: Record<string, string> = { user: tr("Người dùng"), case: tr("Ca"), record: tr("Bệnh án"), image: tr("Ảnh") };
 
 const TONE: Record<string, "danger" | "warn" | "ok" | "accent" | "neutral"> = {
   permission_denied: "danger",
@@ -70,16 +85,16 @@ export default function AdminAudit() {
   return (
     <main className="main">
       <PageHeader title={tr("Nhật ký hệ thống")} sub={tr("Ghi lại đăng nhập, thao tác trên ca, sửa khái niệm, ký kết luận và các lần truy cập bị từ chối.")} />
-      <div className="toolbar">
-        <select className="select" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>
-          <option value="">{tr("Mọi hành động")}</option>
-          {(data?.actions ?? []).map((a) => <option key={a} value={a}>{ACTION_VI[a] ?? a}</option>)}
-        </select>
-        <label className="row small muted">{tr("Từ")} <input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} /></label>
-        <label className="row small muted">{tr("đến")} <input className="input" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} /></label>
-      </div>
       {error && <ErrorBox message={error} onRetry={reload} />}
       <Panel flush>
+        <div className="toolbar">
+          <select className="select select-auto" value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>
+            <option value="">{tr("Mọi hành động")}</option>
+            {(data?.actions ?? []).map((a) => <option key={a} value={a}>{ACTION_VI[a] ?? a}</option>)}
+          </select>
+          <label className="row small muted">{tr("Từ")} <input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} /></label>
+          <label className="row small muted">{tr("đến")} <input className="input" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} /></label>
+        </div>
         {loading && !data ? (
           <Spinner />
         ) : !data || data.items.length === 0 ? (
@@ -108,15 +123,15 @@ export default function AdminAudit() {
                     <td><Badge tone={TONE[r.action] ?? "neutral"}>{ACTION_VI[r.action] ?? r.action}</Badge></td>
                     <td className="small">
                       {r.target_type === "case" && r.target_id ? (
-                        <Link to={`/doctor/cases/${r.target_id}`}>Ca #{r.target_id}</Link>
+                        <Link to={`/doctor/cases/${r.target_id}`}>{tr("Ca")} #{r.target_id}</Link>
                       ) : r.target_type ? (
-                        <span>{r.target_type === "user" ? tr("Người dùng") : r.target_type} #{r.target_id}</span>
+                        <span>{TARGET_VI[r.target_type] ?? r.target_type}{r.target_id != null && ` #${r.target_id}`}</span>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td className="mono small faint">{r.ip ?? "—"}</td>
-                    <td className="num">
+                    <td className="cell-end">
                       {r.detail && <button className="link-btn small" onClick={() => setOpen(r)}>{tr("Chi tiết")}</button>}
                     </td>
                   </tr>

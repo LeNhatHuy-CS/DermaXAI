@@ -233,7 +233,7 @@ export default function PatientNewCase() {
 
             <div className="span-2">
               <div className={`field ${fileError ? "has-error" : ""}`}>
-                <span className="field-label">Ảnh lâm sàng (tuỳ chọn, tối đa 3 ảnh JPG/PNG, mỗi ảnh ≤ 10 MB)</span>
+                <span className="field-label">{tr("Ảnh lâm sàng (tuỳ chọn, tối đa 3 ảnh JPG/PNG, mỗi ảnh ≤ 10 MB)")}</span>
                 <div className="stack-sm">
                   <div className="notice notice-info">
                     <Icon name="info" size={16} />

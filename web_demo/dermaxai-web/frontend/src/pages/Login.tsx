@@ -38,15 +38,13 @@ export default function Login() {
     <AuthShell>
       <form className="auth-card" onSubmit={submit} noValidate>
         <div className="auth-title">
-          <h1>
-            {tr("Chào mừng")} <span className="hl">{tr("trở lại")}</span>
-          </h1>
+          <h1>{tr("Chào mừng trở lại")}</h1>
           <p className="muted">{tr("Đăng nhập bằng tài khoản bệnh nhân, bác sĩ hoặc quản trị viên")}</p>
         </div>
         {state.deleted && <div className="notice notice-info">{tr("Tài khoản đã được xoá.")}</div>}
         {state.reset && <div className="notice notice-ok">{tr("Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.")}</div>}
         <Field label="Email">
-          <input className="input" type="email" placeholder="ten@vidu.com" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <input className="input" type="email" placeholder={tr("ten@vidu.com")} autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </Field>
         <div className="field">
           <div className="spread">

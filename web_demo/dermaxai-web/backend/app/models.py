@@ -181,7 +181,7 @@ class AuditLog(Base):
 
 
 class LoginAttempt(Base):
-    """Lần đăng nhập sai, để khoá 15 phút sau 5 lần (NF-07)."""
+    """Lần đăng nhập sai, để khoá 15 phút sau 5 lần sai cùng email từ cùng địa chỉ IP (NF-07)."""
     __tablename__ = "login_attempts"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), index=True)

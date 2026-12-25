@@ -2,9 +2,17 @@
 
 TC-12 (ca mẫu Phụ lục B.4) cần mô hình thật: xem test_real_ai.py.
 """
+import io
+import sys
 import uuid
+from datetime import datetime, time, timezone
+from pathlib import Path
 
-from conftest import create_case, jpeg, make_admin, register_doctor, register_patient, upload
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from conftest import bad_images, create_case, jpeg, make_admin, register_doctor, register_patient, upload
 
 API = "/api/v1"
 
@@ -88,7 +96,44 @@ def test_TC07_bad_files_rejected(client):
     big = b"\xff\xd8" + b"0" * (10 * 1024 * 1024 + 10)
     assert upload(client, d, cid, data=big).status_code == 413
     assert upload(client, d, cid, data=jpeg((100, 100))).status_code == 422   # cạnh ngắn < 224
+    for name, data in bad_images().items():
+        assert upload(client, d, cid, data=data).status_code == 422, name
     assert client.get(f"{API}/cases/{cid}", headers=d).json()["status"] == "assigned"
+
+
+def test_phone_photos_accepted_and_upright(client):
+    """Ảnh điện thoại: xoay bằng EXIF thì ảnh thu nhỏ phải đứng như ảnh gốc; JPEG nhiều khung (MPO) vẫn là JPEG."""
+    p, _ = register_patient(client)
+    cid = create_case(client, p)["id"]
+    photo, exif, rotated, multi = Image.new("RGB", (800, 400), (120, 80, 40)), Image.Exif(), io.BytesIO(), io.BytesIO()
+    exif[0x0112] = 6                                          # chụp dọc, lưu ngang
+    photo.save(rotated, format="JPEG", exif=exif)
+    photo.save(multi, format="MPO", save_all=True, append_images=[photo.resize((400, 200))])
+    r = upload(client, p, cid, data=rotated.getvalue(), typ="clinical")
+    thumb = client.get(f"{API}/images/{r.json()['image']['id']}/thumbnail", headers=p)
+    assert Image.open(io.BytesIO(thumb.content)).size == (128, 256)
+    stored = client.get(f"{API}/cases/{cid}", headers=p).json()["images"][0]
+    assert (stored["width"], stored["height"]) == (400, 800)   # kích thước hiện trên màn hình khám
+    r = upload(client, p, cid, data=multi.getvalue(), typ="clinical")
+    assert r.status_code == 201, r.text
+    assert client.get(f"{API}/images/{r.json()['image']['id']}", headers=p).headers["content-type"] == "image/jpeg"
+
+
+def test_model_input_follows_exif_orientation(tmp_path):
+    """infer.py: ảnh lưu ngang kèm thẻ xoay phải vào mô hình đúng hướng bác sĩ thấy, giống hệt ảnh đã xoay sẵn."""
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from infer import DermDemo
+    stored = Image.new("RGB", (600, 400), (30, 30, 30))
+    stored.paste((220, 220, 220), (0, 0, 300, 400))             # nửa trái sáng
+    exif = Image.Exif()
+    exif[0x0112] = 6                                            # xoay 90° theo chiều kim đồng hồ khi hiển thị
+    stored.save(tmp_path / "phone.png", exif=exif)
+    stored.transpose(Image.Transpose.ROTATE_270).save(tmp_path / "upright.png")
+    phone, upright = (DermDemo.load_image(tmp_path / name) for name in ("phone.png", "upright.png"))
+    assert bool((phone == upright).all())
+    assert float(phone[0, 0, 50, 256]) > float(phone[0, 0, -50, 256])   # nửa sáng nằm phía trên
 
 
 def test_TC08_one_concept_change(client):
@@ -217,12 +262,71 @@ def test_TC20_demo_mode_off(client, monkeypatch):
     assert client.post(f"{API}/demo/cases/1", headers=d, json={}).status_code == 404
 
 
+def test_TC20_existing_demo_cases_hidden_when_demo_mode_off(client, monkeypatch):
+    """NF-09: ca mẫu tạo lúc DEMO_MODE bật (có ảnh Derm7pt) biến mất với mọi vai trò khi tắt; ca thật vẫn còn."""
+    from app import config
+    from app.db import SessionLocal
+    from app.models import Case
+    p, d, cid = analyzed_case(client)
+    real = create_case(client, p)["id"]
+    client.post(f"{API}/cases/{real}/claim", headers=d)
+    assert upload(client, d, real).status_code == 201
+    with SessionLocal() as db:                                 # biến ca đầu thành ca mẫu đã ký
+        db.get(Case, cid).is_demo = True
+        db.commit()
+    assert sign(client, d, cid, "NEV").status_code == 200
+    image = client.get(f"{API}/cases/{cid}", headers=d).json()["images"][0]["id"]
+    code = client.get(f"{API}/cases/{cid}", headers=d).json()["code"]
+    pid = client.get(f"{API}/auth/me", headers=p).json()["id"]
+    record = client.post(f"{API}/records", headers=d, json={"patient_id": pid}).json()["id"]
+    admin = make_admin(client)
+
+    def seen(h):
+        """Mọi nơi một ca có thể lộ ra với người dùng h."""
+        out = {
+            "detail": client.get(f"{API}/cases/{cid}", headers=h).status_code == 200,
+            "image": client.get(f"{API}/images/{image}", headers=h).status_code == 200,
+            "thumbnail": client.get(f"{API}/images/{image}/thumbnail", headers=h).status_code == 200,
+            "list": cid in [c["id"] for c in client.get(f"{API}/cases", headers=h, params={"page_size": 200}).json()["items"]],
+            "counts": client.get(f"{API}/cases", headers=h).json()["counts"].get("finalized", 0) > 0,
+            "search": bool(client.get(f"{API}/search", headers=h, params={"q": code}).json()["cases"]),
+            "recent": cid in [c["id"] for c in client.get(f"{API}/dashboard", headers=h).json()["recent"]],
+            "signed": sum(client.get(f"{API}/dashboard", headers=h).json()["series"]["signed"]) > 0,
+        }
+        return out
+
+    assert all(seen(p).values()) and all(seen(d).values())
+    before = client.get(f"{API}/records/{record}", headers=d).json()
+    assert before["case_count"] == len(before["cases"]) == 2
+    signed_before = client.get(f"{API}/stats/agreement", headers=admin).json()["finalized"]
+
+    monkeypatch.setattr(config, "DEMO_MODE", False)
+    assert not any(seen(p).values()) and not any(seen(d).values())
+    assert client.get(f"{API}/auth/me", headers=d).json()["demo_mode"] is False      # giao diện ẩn trang ca mẫu
+    for h in (p, d, admin):
+        for path in (f"/cases/{cid}", f"/cases/{cid}/ai", f"/cases/{cid}/report", f"/images/{image}",
+                     f"/images/{image}/thumbnail"):
+            expected = 403 if h is p and path.endswith("/ai") else 404      # bệnh nhân: API AI luôn 403 (R-2)
+            assert client.get(API + path, headers=h).status_code == expected, path
+    after = client.get(f"{API}/records/{record}", headers=d).json()
+    assert after["case_count"] == 1 and [c["id"] for c in after["cases"]] == [real]
+    assert client.get(f"{API}/stats/agreement", headers=d).json()["finalized"] == 0
+    assert client.get(f"{API}/stats/overview", headers=d).json()["by_status"] == {"analyzed": 1}
+    assert client.get(f"{API}/stats/agreement", headers=admin).json()["finalized"] == signed_before - 1
+    # ca thật không bị ảnh hưởng
+    assert client.get(f"{API}/cases/{real}", headers=p).status_code == 200
+
+
 def test_TC21_login_lockout(client):
     _, email = register_patient(client)
     for _ in range(5):
         assert client.post(f"{API}/auth/login", json={"email": email, "password": "wrong-pass"}).status_code == 401
     r = client.post(f"{API}/auth/login", json={"email": email, "password": "password123"})
     assert r.status_code == 429 and r.json()["error"]["code"] == "LOGIN_LOCKED"
+    # người khác nhập sai không khoá được chủ tài khoản: từ địa chỉ IP khác vẫn đăng nhập được, còn chỗ đã khoá vẫn khoá
+    owner = TestClient(client.app, client=("203.0.113.9", 50000))
+    assert owner.post(f"{API}/auth/login", json={"email": email, "password": "password123"}).status_code == 200
+    assert client.post(f"{API}/auth/login", json={"email": email, "password": "password123"}).status_code == 429
 
 
 def test_TC22_stats_match_database(client):
@@ -241,3 +345,18 @@ def test_TC22_stats_match_database(client):
         signed = db.query(Report).filter_by(doctor_id=me["id"], status="signed").count()
     assert signed == 2
     assert stats["finalized"] == signed
+
+
+def test_dashboard_counts_by_local_day(client):
+    """Ca tạo lúc 00:30 sáng (giờ máy) thuộc về hôm nay, dù ở Việt Nam lúc đó theo UTC vẫn là hôm qua."""
+    from app.db import SessionLocal
+    from app.models import Case
+    p, _ = register_patient(client)
+    ids = [create_case(client, p)["id"] for _ in range(2)]
+    with SessionLocal() as db:
+        for cid, at in zip(ids, (time(0, 30), time(23, 30))):
+            local = datetime.combine(datetime.now().date(), at).astimezone()
+            db.get(Case, cid).created_at = local.astimezone(timezone.utc).replace(tzinfo=None)
+        db.commit()
+    created = client.get(f"{API}/dashboard", headers=p).json()["series"]["created"]
+    assert created == [0] * 13 + [2]

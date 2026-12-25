@@ -1,5 +1,5 @@
 """Tài khoản: quên mật khẩu, đổi mật khẩu, đăng xuất mọi thiết bị, ảnh đại diện, cài đặt, xoá; quản trị CRUD."""
-from conftest import create_case, jpeg, make_admin, register_doctor, register_patient
+from conftest import bad_images, create_case, jpeg, make_admin, register_doctor, register_patient
 
 API = "/api/v1"
 
@@ -18,7 +18,22 @@ def test_password_policy(client):
     assert r.status_code == 422
 
 
-def test_forgot_and_reset_password(client):
+def test_reset_link_never_leaves_the_server_by_default(client, monkeypatch):
+    """Người lạ nhập email của người khác không được nhận liên kết (nếu không sẽ chiếm được cả tài khoản quản trị)."""
+    from app import config
+    _, email = register_patient(client)
+    known = client.post(f"{API}/auth/forgot-password", json={"email": email}).json()
+    unknown = client.post(f"{API}/auth/forgot-password", json={"email": "nobody@example.test"}).json()
+    assert known == unknown and set(known) == {"message"}
+    # web công khai: dù bật nhầm SHOW_RESET_LINK cũng không trả liên kết
+    monkeypatch.setattr(config, "SHOW_RESET_LINK", True)
+    monkeypatch.setattr(config, "DEMO_MODE", False)
+    assert set(client.post(f"{API}/auth/forgot-password", json={"email": email}).json()) == {"message"}
+
+
+def test_forgot_and_reset_password(client, monkeypatch):
+    from app import config
+    monkeypatch.setattr(config, "SHOW_RESET_LINK", True)
     _, email = register_patient(client)
     r = client.post(f"{API}/auth/forgot-password", json={"email": email})
     assert r.status_code == 200
@@ -43,6 +58,19 @@ def test_change_password_revokes_other_sessions(client):
     assert client.get(f"{API}/auth/me", headers=bearer(r.json()["access_token"])).status_code == 200
 
 
+def test_change_password_clears_temporary_flag(client):
+    admin = make_admin(client)
+    email = "temp.pw@example.test"
+    client.post(f"{API}/admin/users", headers=admin, json={"email": email, "password": "start1234", "full_name": "Tạm",
+                                                              "role": "patient"})
+    first = login(client, email, "start1234").json()
+    assert first["user"]["settings"]["must_change_password"] is True
+    r = client.put(f"{API}/auth/password", headers=bearer(first["access_token"]),
+                   json={"old_password": "start1234", "new_password": "fresh2024pw"})
+    me = client.get(f"{API}/auth/me", headers=bearer(r.json()["access_token"])).json()
+    assert me["settings"]["must_change_password"] is False
+
+
 def test_logout_all(client):
     h, _ = register_patient(client)
     new = client.post(f"{API}/auth/logout-all", headers=h).json()["access_token"]
@@ -65,6 +93,13 @@ def test_avatar_upload_and_delete(client):
     img = client.get(f"{API}{url}", headers=h)
     assert img.status_code == 200 and img.headers["content-type"] == "image/jpeg"
     assert client.delete(f"{API}/auth/avatar", headers=h).json()["avatar_url"] is None
+
+
+def test_bad_avatar_rejected(client):
+    h, _ = register_patient(client)
+    for name, data in bad_images().items():
+        r = client.post(f"{API}/auth/avatar", headers=h, files={"file": ("a.png", data, "image/png")})
+        assert r.status_code == 422, (name, r.text)
 
 
 def test_settings_mute_case_notifications(client):
